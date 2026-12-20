@@ -132,7 +132,26 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
     times['நல்ல நேரம்'] =
       `காலை ${normalTime(todayGoodTime[0])} | மாலை ${normalTime(todayGoodTime[1])}`
 
-    const dateValue = selectedDate.getFullYear() + '-' +
+    const gowriGoodSlots = [
+    [0, 1, 3, 4, 5],
+    [0, 3, 4, 5, 7],
+    [1, 2, 3, 5, 7],
+    [0, 1, 2, 5, 6],
+    [0, 1, 3, 4, 5],
+    [0, 2, 4, 6, 7],
+    [1, 3, 5, 6, 7]
+  ]
+  const sunriseMs = new Date(p.sunrise).getTime()
+  const sunsetMs = new Date(p.sunset).getTime()
+  const gowriSegment = (sunsetMs - sunriseMs) / 8
+  const gowriGoodTimes = gowriGoodSlots[selectedDate.getDay()]
+    .map(i => {
+      const start = new Date(sunriseMs + i * gowriSegment)
+      const end = new Date(sunriseMs + (i + 1) * gowriSegment)
+      return `${formatTime(start)} - ${formatTime(end)}`
+    })
+
+  const dateValue = selectedDate.getFullYear() + '-' +
       String(selectedDate.getMonth() + 1).padStart(2, '0') + '-' +
       String(selectedDate.getDate()).padStart(2, '0')
     const tamilSolarMasa = [
@@ -234,6 +253,14 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
         <section class="grid">
           ${Object.entries({'சூரிய உதயம்':'🌅','சூரிய அஸ்தமனம்':'🌇','சந்திர உதயம்':'🌙','சந்திர அஸ்தமனம்':'🌜','நல்ல நேரம்':'✨','ராகு காலம்':'🐍','எமகண்டம்':'⏳','குளிகை':'🪔'}).map(([x,icon],i)=>`
           <article class="time-card time-${i}"><div class="time-icon">${icon}</div><small>${translateFestival(x)}</small><h3>${times[x] || 'கணக்கீடு தேவை'}</h3></article>`).join('')}
+        </section>
+        <h2>🌼 கௌரி நல்ல நேரம்</h2>
+        <section class="grid">
+          <article class="time-card">
+            <div class="time-icon">🌼</div>
+            <small>உகந்த நேரங்கள்</small>
+            <h3>${gowriGoodTimes.join('<br>')}</h3>
+          </article>
         </section>
         <h2>🌙 12 ராசிகளுக்கான சந்திராஷ்டமம்</h2>
         <article>
