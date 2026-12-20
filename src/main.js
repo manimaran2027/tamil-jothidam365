@@ -47,7 +47,7 @@ const tamilMasa = [
 ]
 
 import './style.css'
-import { getPanchangam, Observer } from '@ishubhamx/panchangam-js'
+import { getPanchangam, Observer, findSankrantisInRange } from '@ishubhamx/panchangam-js'
 
 const app = document.querySelector('#app')
 
@@ -135,7 +135,36 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
     const dateValue = selectedDate.getFullYear() + '-' +
       String(selectedDate.getMonth() + 1).padStart(2, '0') + '-' +
       String(selectedDate.getDate()).padStart(2, '0')
-    const tamilDateNumber = selectedDate.getDate()
+    const tamilSolarMasa = [
+      'சித்திரை','வைகாசி','ஆனி','ஆடி',
+      'ஆவணி','புரட்டாசி','ஐப்பசி','கார்த்திகை',
+      'மார்கழி','தை','மாசி','பங்குனி'
+    ]
+
+    const searchStart = new Date(selectedDate)
+    searchStart.setDate(searchStart.getDate() - 40)
+    const searchEnd = new Date(selectedDate)
+    searchEnd.setDate(searchEnd.getDate() + 1)
+
+    const sankrantis = findSankrantisInRange(searchStart, searchEnd)
+    const currentSankranti = sankrantis
+      .filter(s => s.rashi === p.sunRashi.index)
+      .at(-1)
+
+    const localDateKey = d =>
+      Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
+
+    const ingressLocal = new Date(
+      currentSankranti.exactTime.getTime() + 330 * 60000
+    )
+    const tamilDateNumber = Math.floor(
+      (localDateKey(selectedDate) -
+       Date.UTC(ingressLocal.getUTCFullYear(),
+                ingressLocal.getUTCMonth(),
+                ingressLocal.getUTCDate())) / 86400000
+    ) + 1
+
+    const tamilMonthName = tamilSolarMasa[p.sunRashi.index]
 
     app.innerHTML = `
       <header>
@@ -158,7 +187,7 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
         <h2>🌞 தினசரி பஞ்சாங்கம்</h2>
         <section class="grid panchang-grid">
           ${[
-            ['தமிழ் மாதம்', `${tamilMasa[p.masa.index]}<br><small>${tamilDateNumber} ஆம் தேதி</small>`],
+            ['தமிழ் மாதம்', `${tamilMonthName}<br><small>${tamilDateNumber} ஆம் தேதி</small>`],
             ['திதி', tamilTithi[currentTithi.name] || currentTithi.name],
             ['நட்சத்திரம்', tamilNakshatra[currentNakshatra.name] || currentNakshatra.name],
             ['பட்சம்', p.paksha === 'Shukla' ? 'சுக்ல பட்சம்' : 'கிருஷ்ண பட்சம்'],
