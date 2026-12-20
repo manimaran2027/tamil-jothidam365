@@ -457,3 +457,22 @@ main {
   .brand { font-size: 19px; }
   .hero { padding-left: 10px; padding-right: 10px; }
 }
+
+/* Separate Premium Header */
+header {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: 100%;
+  z-index: 1;
+  background: linear-gradient(135deg, #092d1c, #174b30, #092d1c);
+  border: 0;
+  border-bottom: 2px solid #d8b65e;
+  padding: 15px 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,.22);
+}
+
+main {
+  padding-top: 0;
+}
+
