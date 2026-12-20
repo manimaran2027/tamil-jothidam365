@@ -396,3 +396,64 @@ header {
     drop-shadow(0 0 5px #e8c66e55);
 }
 
+
+/* Temple Traditional Premium - New Home Header */
+header {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  z-index: 5;
+  text-align: center;
+  background: linear-gradient(180deg, rgba(5,25,16,.78), transparent);
+  border: 0;
+  padding: 17px 10px;
+  box-shadow: none;
+}
+.brand {
+  justify-content: center;
+  text-align: center;
+  font-size: clamp(20px, 6vw, 27px);
+  font-weight: 900;
+  color: #ffe6a0;
+  text-shadow: 0 2px 5px #000, 0 0 12px #b8860b;
+}
+.brand-name {
+  color: #ffe6a0;
+  -webkit-text-fill-color: #ffe6a0;
+  background: none;
+  filter: drop-shadow(0 2px 4px #000);
+}
+.brand-lamp {
+  font-size: 1.25em;
+}
+.sub {
+  color: #fff5d6;
+  font-size: 12px;
+  font-weight: 700;
+  text-shadow: 0 2px 5px #000;
+}
+main {
+  padding-top: 15px;
+}
+.hero {
+  background-image:
+    linear-gradient(180deg, rgba(5,25,16,.55), rgba(5,25,16,.12) 48%, rgba(5,25,16,.72)),
+    url('/lakshmi.png');
+  background-position: center 22%;
+  background-size: cover;
+  border: 2px solid #d8b65e;
+  box-shadow: 0 8px 25px rgba(20,45,25,.25);
+}
+.hero .day-name,
+.hero .date-name {
+  background: rgba(8,30,19,.72);
+  border: 1px solid rgba(232,198,110,.65);
+  border-radius: 12px;
+  padding: 9px;
+  backdrop-filter: blur(3px);
+}
+@media (max-width: 380px) {
+  .brand { font-size: 19px; }
+  .hero { padding-left: 10px; padding-right: 10px; }
+}
