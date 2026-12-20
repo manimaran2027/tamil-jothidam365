@@ -359,7 +359,7 @@ window.showRasi = function(index) {
           <div style="color:#f5d76e;font-weight:bold;">${x}</div>
           <div style="margin-top:5px;">${r[i+1]}</div>
         </div>`).join('')}
-      <button id="closeRasi" style="width:100%;padding:13px;border:0;border-radius:12px;background:#d4af37;color:#103d2b;font-size:17px;font-weight:bold;margin-top:12px;">மீண்டும் செல்ல</button>
+      <button id="closeRasi" style="width:100%;padding:13px;border:0;border-radius:12px;background:#d4af37;color:#103d2b;font-size:17px;font-weight:bold;margin-top:12px;">முகப்பு</button>
     </div>`;
 
   document.body.appendChild(popup);
