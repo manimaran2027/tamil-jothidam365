@@ -132,24 +132,23 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
     times['நல்ல நேரம்'] =
       `காலை ${normalTime(todayGoodTime[0])} | மாலை ${normalTime(todayGoodTime[1])}`
 
-    const gowriGoodSlots = [
-    [0, 1, 3, 4, 5],
-    [0, 3, 4, 5, 7],
-    [1, 2, 3, 5, 7],
-    [0, 1, 2, 5, 6],
-    [0, 1, 3, 4, 7],
-    [0, 2, 4, 6, 7],
-    [1, 3, 5, 6, 7]
-  ]
-  const sunriseMs = new Date(p.sunrise).getTime()
-  const sunsetMs = new Date(p.sunset).getTime()
-  const gowriSegment = (sunsetMs - sunriseMs) / 8
-  const gowriGoodTimes = gowriGoodSlots[selectedDate.getDay()]
-    .map(i => {
-      const start = new Date(sunriseMs + i * gowriSegment)
-      const end = new Date(sunriseMs + (i + 1) * gowriSegment)
-      return `${formatTime(start)} - ${formatTime(end)}`
-    })
+    const gowriGoodTimes = (() => {
+      const sunriseMs = new Date(p.sunrise).getTime()
+      const sunsetMs = new Date(p.sunset).getTime()
+      const segment = (sunsetMs - sunriseMs) / 8
+      const slots = [
+        [[0, 1], [4, 5]],
+        [[0, 1], [4, 5]],
+        [[1, 2], [5, 6]],
+        [[0, 1], [5, 6]],
+        [[0, 1], [4, 5]],
+        [[0, 1], [4, 5]],
+        [[1, 2], [5, 6]]
+      ][selectedDate.getDay()]
+      return slots.map(([a, b]) =>
+        `${formatTime(new Date(sunriseMs + a * segment))} - ${formatTime(new Date(sunriseMs + b * segment))}`
+      )
+    })()
 
   const dateValue = selectedDate.getFullYear() + '-' +
       String(selectedDate.getMonth() + 1).padStart(2, '0') + '-' +
@@ -259,7 +258,7 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
         <section class="grid">
           <article class="time-card">
             <div class="time-icon">🌼</div>
-            <small>உகந்த நேரங்கள்</small>
+            <small>காலை • மாலை</small>
             <h3>${gowriGoodTimes.join('<br>')}</h3>
           </article>
         </section>
