@@ -1,0 +1,335 @@
+const tamilTithi = {
+  Dashami: 'தசமி',
+  Ekadashi: 'ஏகாதசி',
+  Pratipada: 'பிரதமை',
+  Dvitiya: 'துவிதியை',
+  Tritiya: 'திரிதியை',
+  Chaturthi: 'சதுர்த்தி',
+  Panchami: 'பஞ்சமி',
+  Shashthi: 'சஷ்டி',
+  Saptami: 'சப்தமி',
+  Ashtami: 'அஷ்டமி',
+  Navami: 'நவமி',
+  Dwadashi: 'துவாதசி',
+  Trayodashi: 'திரயோதசி',
+  Chaturdashi: 'சதுர்த்தசி',
+  Purnima: 'பௌர்ணமி',
+  Amavasya: 'அமாவாசை'
+}
+
+const tamilNakshatra = {
+  Ashwini:'அஸ்வினி', Bharani:'பரணி', Krittika:'கார்த்திகை',
+  Rohini:'ரோகிணி', Mrigashira:'மிருகசீரிடம்',
+  Ardra:'திருவாதிரை', Punarvasu:'புனர்பூசம்',
+  Pushya:'பூசம்', Ashlesha:'ஆயில்யம்',
+  Magha:'மகம்', PurvaPhalguni:'பூரம்',
+  UttaraPhalguni:'உத்திரம்', Hasta:'அஸ்தம்',
+  Chitra:'சித்திரை', Swati:'சுவாதி',
+  Vishakha:'விசாகம்', Anuradha:'அனுஷம்',
+  Jyeshtha:'கேட்டை', Mula:'மூலம்',
+  PurvaAshadha:'பூராடம்', UttaraAshadha:'உத்திராடம்',
+  Shravana:'திருவோணம்', Dhanishta:'அவிட்டம்',
+  Shatabhisha:'சதயம்', PurvaBhadrapada:'பூரட்டாதி',
+  UttaraBhadrapada:'உத்திரட்டாதி', Revati:'ரேவதி'
+}
+
+const tamilRashi = [
+  'மேஷம்','ரிஷபம்','மிதுனம்','கடகம்',
+  'சிம்மம்','கன்னி','துலாம்','விருச்சிகம்',
+  'தனுசு','மகரம்','கும்பம்','மீனம்'
+]
+
+const tamilMasa = [
+  'சைத்ரம்','வைசாகம்','ஜ்யேஷ்டம்','ஆஷாடம்',
+  'ஸ்ராவணம்','பாத்ரபதம்','ஆஸ்வினம்',
+  'கார்த்திகை','மார்கழி','புஷ்யம்',
+  'மாகம்','பால்குணம்'
+]
+
+import './style.css'
+import { getPanchangam, Observer } from '@ishubhamx/panchangam-js'
+
+const app = document.querySelector('#app')
+
+const formatTime = (date) => {
+  if (!date) return 'கிடைக்கவில்லை'
+  return new Date(date).toLocaleTimeString('ta-IN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+    timeZone: 'Asia/Kolkata'
+  })
+}
+
+function showCalendar(lat, lon, place, selectedDate = new Date()) {
+  try {
+    const p = getPanchangam(
+      selectedDate,
+      new Observer(lat, lon, 6),
+      { timezoneOffset: 330 }
+    )
+
+    const currentTithi = p.tithis[0]
+    const festivalList = (p.festivals || []).filter(f => {
+      const d = new Date(f.date)
+      return d.toDateString() === selectedDate.toDateString()
+    })
+    const festivalTamil = {
+      'Pradosham': 'பிரதோஷம்',
+      'Ekadashi': 'ஏகாதசி',
+      'Purnima': 'பௌர்ணமி',
+      'Amavasya': 'அமாவாசை',
+      'Sankranti': 'சங்கராந்தி',
+      'Maha Shivaratri': 'மகா சிவராத்திரி',
+      'Karthigai Deepam': 'கார்த்திகை தீபம்',
+      'Pongal': 'தைப்பொங்கல்',
+      'Diwali': 'தீபாவளி',
+      'Navaratri': 'நவராத்திரி',
+      'Skanda Sashti': 'கந்த சஷ்டி',
+      'Guru Purnima': 'குரு பௌர்ணமி',
+      'Auspicious time for Shiva worship': 'சிவபெருமானை வழிபட உகந்த நேரம்',
+      'Evening Shiva puja': 'மாலை நேர சிவ வழிபாடு',
+      'Fasting': 'விரதம்',
+      'Vishnu worship': 'விஷ்ணு வழிபாடு',
+      'Consult local panchanga for Parana time': 'விரதம் முடிக்கும் நேரத்திற்கு உள்ளூர் பஞ்சாங்கத்தைப் பார்க்கவும்',
+      'Ekadashi Parana': 'ஏகாதசி விரதம் முடிக்கும் நேரம்'
+    }
+    const translateFestival = (value) => {
+      let result = value || ''
+      Object.entries(festivalTamil).forEach(([en, ta]) => {
+        result = result.replaceAll(en, ta)
+      })
+      return result
+    }
+    const currentNakshatra = p.nakshatras[0]
+    const currentYoga = p.yogas[0]
+
+    const times = {
+      'சூரிய உதயம்': formatTime(p.sunrise),
+      'சூரிய அஸ்தமனம்': formatTime(p.sunset),
+      'சந்திர உதயம்': formatTime(p.moonrise),
+      'சந்திர அஸ்தமனம்': formatTime(p.moonset),
+      'ராகு காலம்': `${formatTime(p.rahuKalamStart)} - ${formatTime(p.rahuKalamEnd)}`,
+      'எமகண்டம்': `${formatTime(p.yamagandaKalam.start)} - ${formatTime(p.yamagandaKalam.end)}`,
+      'குளிகை': `${formatTime(p.gulikaKalam.start)} - ${formatTime(p.gulikaKalam.end)}`
+    }
+
+    const nallaNeram = [
+      ['07:30 - 08:30', '15:30 - 16:30'],
+      ['06:30 - 07:30', '16:30 - 17:30'],
+      ['07:30 - 08:30', '16:30 - 17:30'],
+      ['09:30 - 10:30', '16:30 - 17:30'],
+      ['09:30 - 10:30', '16:30 - 17:30'],
+      ['09:30 - 10:30', '16:30 - 17:30'],
+      ['07:30 - 08:30', '16:30 - 17:30']
+    ]
+
+    const todayGoodTime = nallaNeram[selectedDate.getDay()]
+    const normalTime = (range) => range.split(' - ').map(t => {
+      const [h, m] = t.split(':').map(Number)
+      return `${h % 12 || 12}:${String(m).padStart(2, '0')}`
+    }).join(' - ')
+    times['நல்ல நேரம்'] =
+      `காலை ${normalTime(todayGoodTime[0])} | மாலை ${normalTime(todayGoodTime[1])}`
+
+    const dateValue = selectedDate.getFullYear() + '-' +
+      String(selectedDate.getMonth() + 1).padStart(2, '0') + '-' +
+      String(selectedDate.getDate()).padStart(2, '0')
+    const tamilDateNumber = selectedDate.getDate()
+
+    app.innerHTML = `
+      <header>
+        <div class="brand">🪔 தமிழ் ஜோதிடம் 365</div>
+        <div class="sub">உங்கள் தினசரி ஆன்மிக வழிகாட்டி</div>
+      </header>
+      <main>
+        <section class="hero">
+          <p>இன்றைய நாள்</p>
+          <h1 id="today"></h1>
+          <div>தமிழ் பஞ்சாங்கம்</div>
+          <p>📍 ${place}</p>
+          <button id="gpsButton">📍 இருப்பிடத்தைப் புதுப்பிக்க</button>
+          <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap">
+            <button id="prevDate">◀ முந்தைய நாள்</button>
+            <input id="datePicker" type="date" value="${dateValue}">
+            <button id="nextDate">அடுத்த நாள் ▶</button>
+          </div>
+        </section>
+        <h2>🌞 தினசரி பஞ்சாங்கம்</h2>
+        <section class="grid panchang-grid">
+          ${[
+            ['தமிழ் மாதம்', `${tamilMasa[p.masa.index]}<br><small>${tamilDateNumber} ஆம் தேதி</small>`],
+            ['திதி', tamilTithi[currentTithi.name] || currentTithi.name],
+            ['நட்சத்திரம்', tamilNakshatra[currentNakshatra.name] || currentNakshatra.name],
+            ['பட்சம்', p.paksha === 'Shukla' ? 'சுக்ல பட்சம்' : 'கிருஷ்ண பட்சம்'],
+            ['யோகம்', ({
+              Variyana: 'வரியான்',
+              Parigha: 'பரிகம்',
+              Shiva: 'சிவம்',
+              Siddha: 'சித்தம்'
+            })[currentYoga.name] || currentYoga.name],
+            ['கரணம்', ({
+              Bava: 'பவம்',
+              Balava: 'பாலவம்',
+              Kaulava: 'கௌலவம்',
+              Taitila: 'தைதுலம்',
+              Gara: 'கரசை',
+              Vanija: 'வணிசை',
+              Vishti: 'பத்திரை',
+              Shakuni: 'சகுனி',
+              Chatushpada: 'சதுஷ்பாதம்',
+              Naga: 'நாகம்',
+              Kimstughna: 'கிம்ஸ்துக்னம்'
+            })[p.karana] || p.karana],
+            ['சந்திர ராசி', tamilRashi[p.moonRashi.index]],
+            ['சூரிய ராசி', tamilRashi[p.sunRashi.index]]
+          ].map(([name,value])=>{
+            const icons = {
+              'தமிழ் மாதம்':'🗓️',
+              'திதி':'🌙',
+              'நட்சத்திரம்':'⭐',
+              'பட்சம்':'☀️',
+              'யோகம்':'🪷',
+              'கரணம்':'🔱',
+              'சந்திர ராசி':'🌜',
+              'சூரிய ராசி':'☀️'
+            };
+            return `
+          <article class="panchang-card">
+            <div class="panchang-icon">${icons[name] || '✨'}</div>
+            <small>${name}</small><h3>${value}</h3>
+          </article>`
+          }).join('')}
+        </section>
+        <h2>⏰ தினசரி நேரங்கள்</h2>
+        <section class="grid">
+          ${Object.entries({'சூரிய உதயம்':'🌅','சூரிய அஸ்தமனம்':'🌇','சந்திர உதயம்':'🌙','சந்திர அஸ்தமனம்':'🌜','நல்ல நேரம்':'✨','ராகு காலம்':'🐍','எமகண்டம்':'⏳','குளிகை':'🪔'}).map(([x,icon],i)=>`
+          <article class="time-card time-${i}"><div class="time-icon">${icon}</div><small>${translateFestival(x)}</small><h3>${times[x] || 'கணக்கீடு தேவை'}</h3></article>`).join('')}
+        </section>
+        <h2>🌙 12 ராசிகளுக்கான சந்திராஷ்டமம்</h2>
+        <article>
+          <small>தற்போதைய சந்திர ராசி: ${tamilRashi[p.moonRashi.index]}</small>
+          <h3>சந்திராஷ்டமம் உள்ள ராசி: ${tamilRashi[(p.moonRashi.index + 5) % 12]}</h3>
+        </article>
+
+        <h2>🔱 இன்றைய சிறப்புகள்</h2>
+        <section class="grid">
+          ${festivalList.length ? festivalList.map(f => `
+            <article class="panchang-card">
+              <div class="panchang-icon">🪔</div>
+              <small>${f.category === 'ekadashi' ? 'ஏகாதசி விரதம்' : f.category === 'pradosham' ? 'பிரதோஷம்' : f.isFastingDay ? 'விரத நாள்' : 'பண்டிகை'}</small>
+              <h3>${translateFestival(f.name)}</h3>
+              <p>${translateFestival(f.description || '')}</p>
+              ${(f.observances || []).map(x => `<small>${translateFestival(x)}</small>`).join('<br>')}
+              ${(f.timings || []).map(t => `<p>${translateFestival(t.name)}: ${formatTime(t.start)} - ${formatTime(t.end)}</p>`).join('')}
+            </article>`).join('') : `
+            <article class="panchang-card">
+              <div class="panchang-icon">🌙</div>
+              <small>இன்றைய நிலை</small>
+              <h3>${tamilTithi[currentTithi.name] || currentTithi.name}</h3>
+              <p>இன்றைக்கு இந்த நாளுக்கான தனிப்பட்ட பண்டிகைத் தகவல் இல்லை.</p>
+            </article>`}
+        </section>
+        <h2>♈ 12 ராசி பலன்கள்</h2>
+        <section class="grid">
+          ${['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்'].map((x,i)=>`
+          <article class="rasi" onclick="showRasi(${i})">
+          <h3>${['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'][i]} ${x}</h3><small>தினசரி ராசி பலன் பார்க்க</small></article>`).join('')}
+        </section>
+      </main>
+      <footer>தமிழ் ஜோதிடம் 365 • தினமும் புதுப்பிக்கப்படும்</footer>
+    `
+
+    document.querySelector('#today').innerHTML =
+      `<span class="day-name">${new Intl.DateTimeFormat('ta-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' }).format(selectedDate)}</span>
+       <span class="date-name">${new Intl.DateTimeFormat('ta-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(selectedDate)}</span>`
+
+    document.querySelector('#gpsButton').onclick = getGPS
+
+    function changeDate(days) {
+      const d = new Date(selectedDate)
+      d.setDate(d.getDate() + days)
+      showCalendar(lat, lon, place, d)
+    }
+
+    document.querySelector('#prevDate').onclick = () => changeDate(-1)
+    document.querySelector('#nextDate').onclick = () => changeDate(1)
+
+    document.querySelector('#datePicker').onchange = (e) => {
+      const [y, m, d] = e.target.value.split('-').map(Number)
+      showCalendar(lat, lon, place, new Date(y, m - 1, d, 12, 0, 0))
+    }
+
+  } catch (error) {
+    console.error(error)
+    alert('பஞ்சாங்க கணக்கீட்டில் பிழை ஏற்பட்டது')
+  }
+}
+
+
+const rasiData = [
+["மேஷம்","புதிய முயற்சியில் முன்னேற்றம்.","பணவரவு சீராகும்.","வேலையில் கவனம் தேவை.","குடும்பத்தில் மகிழ்ச்சி.","ஓய்வு அவசியம்.","சிவப்பு","9"],
+["ரிஷபம்","நிதானம் வெற்றி தரும்.","செலவைக் கட்டுப்படுத்துங்கள்.","புதிய வாய்ப்பு வரலாம்.","உறவுகள் இனிமையாகும்.","உணவில் கவனம்.","வெள்ளை","6"],
+["மிதுனம்","தொடர்புகள் மூலம் நன்மை.","சிறிய ஆதாயம் கிடைக்கலாம்.","புதிய யோசனை உதவும்.","இனிய உரையாடல்.","மன அமைதி தேவை.","பச்சை","5"],
+["கடகம்","குடும்ப ஆதரவு கிடைக்கும்.","திட்டமிடுதல் நல்லது.","பொறுமை வெற்றி தரும்.","அன்பு அதிகரிக்கும்.","ஓய்வு எடுங்கள்.","வெள்ளி","2"],
+["சிம்மம்","தன்னம்பிக்கை அதிகரிக்கும்.","வரவு செலவு சீராகும்.","முயற்சிக்கு பாராட்டு.","குடும்ப ஆதரவு.","உடற்பயிற்சி உதவும்.","ஆரஞ்சு","1"],
+["கன்னி","முடிவுகளை நிதானமாக எடுங்கள்.","சேமிப்பில் கவனம்.","வேலைகள் சீராகும்.","சிறிய கருத்து வேறுபாடு வரலாம்.","உணவு நேரம் தவறாதீர்கள்.","பச்சை","5"],
+["துலாம்","நல்ல சந்திப்புகள் நிகழலாம்.","புதிய செலவு ஏற்படலாம்.","கூட்டு முயற்சி சாதகம்.","உறவில் இணக்கம்.","மன அழுத்தம் தவிர்க்கவும்.","இளஞ்சிவப்பு","6"],
+["விருச்சிகம்","தைரியமாக செயல்படுவீர்கள்.","பண பரிவர்த்தனையில் கவனம்.","தடைப்பட்ட வேலை நகரும்.","அமைதியாக பேசுங்கள்.","ஓய்வு அவசியம்.","சிவப்பு","9"],
+["தனுசு","புதிய திட்டங்களுக்கு நல்ல நாள்.","வருமான வாய்ப்புகளை ஆராயுங்கள்.","தொழில் முயற்சி முன்னேறும்.","குடும்பத்தில் மகிழ்ச்சி.","நடைப்பயிற்சி செய்யுங்கள்.","மஞ்சள்","3"],
+["மகரம்","உழைப்புக்கு பலன் கிடைக்கும்.","சேமிப்பு நல்லது.","பொறுப்புகள் அதிகரிக்கலாம்.","பெரியோர் ஆலோசனை உதவும்.","சோர்வை கவனியுங்கள்.","நீலம்","8"],
+["கும்பம்","புதிய நட்பு உருவாகலாம்.","திட்டமிட்ட செலவு நல்லது.","புதுமையான யோசனை உதவும்.","நண்பர்கள் ஆதரவு.","தண்ணீர் குடியுங்கள்.","நீலம்","4"],
+["மீனம்","மனதில் தெளிவு பிறக்கும்.","பணத்தில் பொறுமை தேவை.","முயற்சிகள் முன்னேறும்.","உறவில் அன்பு அதிகரிக்கும்.","ஓய்வு அவசியம்.","மஞ்சள்","7"]
+];
+
+
+window.showRasi = function(index) {
+  const r = rasiData[index];
+  const signs = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
+
+  document.getElementById('rasiPopup')?.remove();
+
+  const popup = document.createElement('div');
+  popup.id = 'rasiPopup';
+  popup.style.cssText = 'position:fixed;inset:0;z-index:9999;background:#071b12dd;display:flex;align-items:center;justify-content:center;padding:18px;';
+
+  popup.innerHTML = `
+    <div style="background:#103d2b;color:#fff;border:2px solid #d4af37;border-radius:22px;padding:22px;width:100%;max-width:420px;max-height:85vh;overflow:auto;box-shadow:0 10px 35px #0008;">
+      <div style="text-align:center;color:#f5d76e;font-size:48px;">${signs[index]}</div>
+      <h2 style="text-align:center;color:#f5d76e;margin:5px;">${r[0]} ராசி பலன்</h2>
+      <p style="text-align:center;color:#c9e6d4;">இன்றைய தின பலன்கள்</p>
+      ${['இன்றைய பலன்','பணவரவு','தொழில் / வேலை','குடும்பம்','உடல்நலம்','அதிர்ஷ்ட நிறம்','அதிர்ஷ்ட எண்'].map((x,i)=>`
+        <div style="background:#1b5039;border-radius:12px;padding:12px;margin:9px 0;">
+          <div style="color:#f5d76e;font-weight:bold;">${x}</div>
+          <div style="margin-top:5px;">${r[i+1]}</div>
+        </div>`).join('')}
+      <button id="closeRasi" style="width:100%;padding:13px;border:0;border-radius:12px;background:#d4af37;color:#103d2b;font-size:17px;font-weight:bold;margin-top:12px;">மீண்டும் செல்ல</button>
+    </div>`;
+
+  document.body.appendChild(popup);
+  document.getElementById('closeRasi').onclick = () => popup.remove();
+}
+
+function getGPS() {
+  if (!navigator.geolocation) {
+    alert('GPS வசதி கிடைக்கவில்லை. விழுப்புரம் இருப்பிடம் பயன்படுத்தப்படுகிறது.')
+    return
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      showCalendar(
+        position.coords.latitude,
+        position.coords.longitude,
+        'உங்கள் GPS இருப்பிடம்'
+      )
+    },
+    () => {
+      alert('GPS அனுமதி கிடைக்கவில்லை. விழுப்புரம் இருப்பிடம் பயன்படுத்தப்படுகிறது.')
+      showCalendar(11.9401, 79.4861, 'விழுப்புரம்')
+    },
+    { enableHighAccuracy: true, timeout: 15000 }
+  )
+}
+
+showCalendar(11.9401, 79.4861, 'விழுப்புரம்')

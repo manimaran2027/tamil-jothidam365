@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">தமிழ் காலண்டர் 2027</string>
+    <string name="title_activity_main">தமிழ் காலண்டர் 2027</string>
+    <string name="package_name">com.manimaran.tamilcalendar2027</string>
+    <string name="custom_url_scheme">com.manimaran.tamilcalendar2027</string>
+</resources>
