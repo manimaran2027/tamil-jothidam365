@@ -47,7 +47,7 @@ const tamilMasa = [
 ]
 
 import './style.css'
-import { getPanchangam, Observer, findSankrantisInRange } from '@ishubhamx/panchangam-js'
+import { getPanchangam, Observer, findSankrantisInRange, getKundli } from '@ishubhamx/panchangam-js'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { Capacitor } from '@capacitor/core'
 
@@ -242,7 +242,28 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
             <button id="nextDate">அடுத்த நாள் ▶</button>
           </div>
         </section>
-        <h2>🌞 தினசரி பஞ்சாங்கம்</h2>
+        <section class="horoscope-entry" style="margin:20px 0;padding:18px;background:#103d2b;color:#fff;border:1px solid #d8b65e;border-radius:14px">
+<h2 style="color:#f2d58a">🔱 முழுமையான ஜாதகம்</h2>
+<p>உங்கள் பிறப்பு விவரங்களை உள்ளிட்டு ஜாதகத்தைப் பார்க்கலாம்.</p>
+<label>பிறந்த தேதி</label>
+<input id="birthDate" type="date" style="display:block;width:100%;padding:12px;margin:8px 0">
+<label>பிறந்த நேரம்</label>
+<input id="birthTime" type="time" value="10:00" style="display:block;width:100%;padding:12px;margin:8px 0">
+<label>பிறந்த ஊர்</label>
+<select id="birthPlace" style="display:block;width:100%;padding:12px;margin:8px 0">
+<option value="11.9401,79.4861">விழுப்புரம்</option>
+<option value="13.0827,80.2707">சென்னை</option>
+<option value="11.9341,79.8306">புதுச்சேரி</option>
+<option value="11.7480,79.7714">கடலூர்</option>
+<option value="10.7905,78.7047">திருச்சி</option>
+<option value="9.9252,78.1198">மதுரை</option>
+<option value="11.0168,76.9558">கோயம்புத்தூர்</option>
+<option value="12.9716,77.5946">பெங்களூரு</option>
+</select>
+<button id="generateKundli" style="width:100%;padding:14px;background:#d8b65e;color:#173522;font-weight:bold;border:0;border-radius:8px">✨ ஜாதகம் கணிக்கவும்</button>
+<div id="kundliResult"></div>
+</section>
+<h2>🌞 தினசரி பஞ்சாங்கம்</h2>
         <section class="grid panchang-grid">
           ${[
             ['தமிழ் மாதம்', `${tamilMonthName}<br><small>${tamilDateNumber} ஆம் தேதி</small>`],
@@ -435,6 +456,112 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
   }
 }
 
+
+
+// ஜாதகக் கணக்கீடு
+document.addEventListener('click', function(e) {
+  if (e.target?.id !== 'generateKundli') return;
+
+  try {
+    const dateValue = document.querySelector('#birthDate').value;
+    const timeValue = document.querySelector('#birthTime').value;
+    const placeValue = document.querySelector('#birthPlace').value;
+    const result = document.querySelector('#kundliResult');
+
+    if (!dateValue || !timeValue || !placeValue) {
+      alert('பிறந்த தேதி, நேரம், ஊர் ஆகியவற்றை நிரப்பவும்.');
+      return;
+    }
+
+    const [y, m, d] = dateValue.split('-').map(Number);
+    const [hh, mm] = timeValue.split(':').map(Number);
+
+    // இந்திய நேரத்தை UTC நேரமாக மாற்றுதல்
+    const birthDate = new Date(
+      Date.UTC(y, m - 1, d, hh, mm) - 330 * 60000
+    );
+
+    const [lat, lon] = placeValue.split(',').map(Number);
+    const kundli = getKundli(
+      birthDate,
+      new Observer(lat, lon, 10),
+      { ayanamsa: 'lahiri', houseSystem: 'whole_sign' }
+    );
+
+    const nak = name =>
+      tamilNakshatra[name] || name || '-';
+
+    const planetTamil = {
+      Sun: 'சூரியன்', Moon: 'சந்திரன்',
+      Mars: 'செவ்வாய்', Mercury: 'புதன்',
+      Jupiter: 'குரு', Venus: 'சுக்கிரன்',
+      Saturn: 'சனி', Rahu: 'ராகு', Ketu: 'கேது'
+    };
+
+    const planets = Object.entries(kundli.planets)
+      .filter(([name]) => planetTamil[name])
+      .map(([name, p]) => `
+        <tr>
+          <td>${planetTamil[name]}</td>
+          <td>${tamilRashi[p.rashi] || p.rashiName}</td>
+          <td>${p.degree.toFixed(2)}°</td>
+          <td>${nak(p.nakshatra)}</td>
+          <td>${p.pada || '-'}</td>
+          <td>${p.isRetrograde ? 'வக்ரம்' : 'நேர்கதி'}</td>
+        </tr>
+      `).join('');
+
+    const houses = kundli.houses.map(h => `
+      <tr>
+        <td>${h.number}</td>
+        <td>${tamilRashi[h.rashi] || h.rashi}</td>
+        <td>${h.planets.map(p => planetTamil[p] || p).join(', ') || '-'}</td>
+      </tr>
+    `).join('');
+
+    const dasha = kundli.dasha;
+    const dateFormat = date =>
+      new Date(date).toLocaleDateString('ta-IN');
+
+    result.innerHTML = `
+      <div style="margin-top:18px;padding:14px;background:#fff;color:#183c29;border-radius:12px">
+        <h3>🔱 உங்கள் ஜாதக விவரம்</h3>
+        <p><b>லக்னம்:</b> ${tamilRashi[kundli.ascendant.rashi]}</p>
+        <p><b>லக்ன நட்சத்திரம்:</b> ${nak(kundli.ascendant.nakshatra)} - பாதம் ${kundli.ascendant.pada}</p>
+        <p><b>ராசி:</b> ${tamilRashi[kundli.planets.Moon.rashi]}</p>
+        <p><b>ஜென்ம நட்சத்திரம்:</b> ${nak(dasha.birthNakshatra)} - பாதம் ${dasha.nakshatraPada}</p>
+
+        <h3>🪐 நவக்கிரக நிலைகள்</h3>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <tr><th>கிரகம்</th><th>ராசி</th><th>பாகை</th><th>நட்சத்திரம்</th><th>பாதம்</th><th>நிலை</th></tr>
+            ${planets}
+          </table>
+        </div>
+
+        <h3>🏠 பன்னிரண்டு பாவங்கள்</h3>
+        <div style="overflow-x:auto">
+          <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <tr><th>பாவம்</th><th>ராசி</th><th>கிரகங்கள்</th></tr>
+            ${houses}
+          </table>
+        </div>
+
+        <h3>⏳ விம்சோத்தரி தசை</h3>
+        <p><b>பிறப்பு தசை இருப்பு:</b> ${dasha.dashaBalance}</p>
+        <p><b>தற்போதைய மகாதசை:</b> ${planetTamil[dasha.currentMahadasha.planet] || dasha.currentMahadasha.planet}</p>
+        <p><b>மகாதசை முடிவு:</b> ${dateFormat(dasha.currentMahadasha.endTime)}</p>
+        <p><b>தற்போதைய புத்தி:</b> ${dasha.currentAntardasha ? (planetTamil[dasha.currentAntardasha.planet] || dasha.currentAntardasha.planet) : '-'}</p>
+        ${dasha.currentAntardasha ? `<p><b>புத்தி முடிவு:</b> ${dateFormat(dasha.currentAntardasha.endTime)}</p>` : ''}
+      </div>
+    `;
+
+    result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (error) {
+    console.error('ஜாதக கணக்கீட்டுப் பிழை:', error);
+    alert('ஜாதகம் கணிப்பதில் பிழை ஏற்பட்டது. விவரங்களைச் சரிபார்க்கவும்.');
+  }
+});
 
 const rasiData = [
 ["மேஷம்","புதிய முயற்சியில் முன்னேற்றம்.","பணவரவு சீராகும்.","வேலையில் கவனம் தேவை.","குடும்பத்தில் மகிழ்ச்சி.","ஓய்வு அவசியம்.","சிவப்பு","9"],
