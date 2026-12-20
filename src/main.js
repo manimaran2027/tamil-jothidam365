@@ -242,27 +242,7 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
             <button id="nextDate">அடுத்த நாள் ▶</button>
           </div>
         </section>
-        <section class="horoscope-entry" style="margin:20px 0;padding:18px;background:#103d2b;color:#fff;border:1px solid #d8b65e;border-radius:14px">
-<h2 style="color:#f2d58a">🔱 முழுமையான ஜாதகம்</h2>
-<p>உங்கள் பிறப்பு விவரங்களை உள்ளிட்டு ஜாதகத்தைப் பார்க்கலாம்.</p>
-<label>பிறந்த தேதி</label>
-<input id="birthDate" type="date" style="display:block;width:100%;padding:12px;margin:8px 0">
-<label>பிறந்த நேரம்</label>
-<input id="birthTime" type="time" value="10:00" style="display:block;width:100%;padding:12px;margin:8px 0">
-<label>பிறந்த ஊர்</label>
-<select id="birthPlace" style="display:block;width:100%;padding:12px;margin:8px 0">
-<option value="11.9401,79.4861">விழுப்புரம்</option>
-<option value="13.0827,80.2707">சென்னை</option>
-<option value="11.9341,79.8306">புதுச்சேரி</option>
-<option value="11.7480,79.7714">கடலூர்</option>
-<option value="10.7905,78.7047">திருச்சி</option>
-<option value="9.9252,78.1198">மதுரை</option>
-<option value="11.0168,76.9558">கோயம்புத்தூர்</option>
-<option value="12.9716,77.5946">பெங்களூரு</option>
-</select>
-<button id="generateKundli" style="width:100%;padding:14px;background:#d8b65e;color:#173522;font-weight:bold;border:0;border-radius:8px">✨ ஜாதகம் கணிக்கவும்</button>
-<div id="kundliResult"></div>
-</section>
+        
 <h2>🌞 தினசரி பஞ்சாங்கம்</h2>
         <section class="grid panchang-grid">
           ${[
@@ -373,7 +353,28 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
           <article class="rasi" onclick="showRasi(${i})">
           <h3>${['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'][i]} ${x}</h3><small>தினசரி ராசி பலன் பார்க்க</small></article>`).join('')}
         </section>
-      </main>
+      <section class="horoscope-entry" style="margin:20px 0;padding:18px;background:#103d2b;color:#fff;border:1px solid #d8b65e;border-radius:14px">
+<h2 style="color:#f2d58a">🔱 முழுமையான ஜாதகம்</h2>
+<p>உங்கள் பிறப்பு விவரங்களை உள்ளிட்டு ஜாதகத்தைப் பார்க்கலாம்.</p>
+<label>பிறந்த தேதி</label>
+<input id="birthDate" type="date" style="display:block;width:100%;padding:12px;margin:8px 0">
+<label>பிறந்த நேரம்</label>
+<input id="birthTime" type="time" value="10:00" style="display:block;width:100%;padding:12px;margin:8px 0">
+<label>பிறந்த ஊர்</label>
+<select id="birthPlace" style="display:block;width:100%;padding:12px;margin:8px 0">
+<option value="11.9401,79.4861">விழுப்புரம்</option>
+<option value="13.0827,80.2707">சென்னை</option>
+<option value="11.9341,79.8306">புதுச்சேரி</option>
+<option value="11.7480,79.7714">கடலூர்</option>
+<option value="10.7905,78.7047">திருச்சி</option>
+<option value="9.9252,78.1198">மதுரை</option>
+<option value="11.0168,76.9558">கோயம்புத்தூர்</option>
+<option value="12.9716,77.5946">பெங்களூரு</option>
+</select>
+<button id="generateKundli" style="width:100%;padding:14px;background:#d8b65e;color:#173522;font-weight:bold;border:0;border-radius:8px">✨ ஜாதகம் கணிக்கவும்</button>
+<div id="kundliResult"></div>
+</section>
+</main>
       <footer>நட்சத்திரா காலண்டர் • தினமும் புதுப்பிக்கப்படும்</footer>
     `
 
@@ -519,6 +520,53 @@ document.addEventListener('click', function(e) {
       </tr>
     `).join('');
 
+
+    // தென்னிந்திய ராசி மற்றும் நவாம்ச கட்டங்கள்
+    const chartHTML = (varga, title) => {
+      if (!varga) return `<p>${title} விவரம் கிடைக்கவில்லை.</p>`;
+
+      const order = [
+        11, 0, 1, 2,
+        10, -1, -1, 3,
+        9, -1, -1, 4,
+        8, 7, 6, 5
+      ];
+
+      const cells = order.map(sign => {
+        if (sign < 0) return `
+          <div style="min-height:76px;background:#f5ecd5"></div>`;
+
+        const occupants = Object.entries(varga.planets || {})
+          .filter(([name, planet]) =>
+            planetTamil[name] && planet.rashi === sign
+          )
+          .map(([name]) => planetTamil[name]);
+
+        const isLagna = varga.ascendant?.rashi === sign;
+
+        return `
+          <div style="min-height:76px;padding:5px 2px;background:#fff9e9;border:1px solid #c49a43;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
+            <small style="color:#79521b;font-weight:bold">${tamilRashi[sign]}</small>
+            <div style="font-size:12px;color:#173c2a;font-weight:bold;margin-top:5px">
+              ${isLagna ? 'லக் ' : ''}${occupants.join(' ') || ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      return `
+        <div style="margin:12px 0;padding:12px;background:linear-gradient(135deg,#103d2b,#174b30);border:1px solid #d8b65e;border-radius:12px">
+          <h3 style="color:#f5d98a;text-align:center">${title}</h3>
+          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;border:2px solid #d8b65e;border-radius:5px;overflow:hidden">
+            ${cells}
+          </div>
+          <p style="color:#f5d98a;font-size:12px;text-align:center;margin:8px 0 0">லக் = லக்னம்</p>
+        </div>`;
+    };
+
+    const horoscopeCharts =
+      chartHTML(kundli.vargas?.d1 || kundli, '🔱 ராசி கட்டம்') +
+      chartHTML(kundli.vargas?.d9, '✨ நவாம்ச கட்டம்');
+
     const dasha = kundli.dasha;
     const dateFormat = date =>
       new Date(date).toLocaleDateString('ta-IN');
@@ -531,6 +579,7 @@ document.addEventListener('click', function(e) {
         <p><b>ராசி:</b> ${tamilRashi[kundli.planets.Moon.rashi]}</p>
         <p><b>ஜென்ம நட்சத்திரம்:</b> ${nak(dasha.birthNakshatra)} - பாதம் ${dasha.nakshatraPada}</p>
 
+        ${horoscopeCharts}
         <h3>🪐 நவக்கிரக நிலைகள்</h3>
         <div style="overflow-x:auto">
           <table style="width:100%;border-collapse:collapse;font-size:13px">
