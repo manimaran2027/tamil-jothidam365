@@ -62,6 +62,7 @@ const formatTime = (date) => {
 }
 
 function showCalendar(lat, lon, place, selectedDate = new Date()) {
+  window.currentRasiDate = selectedDate
   try {
     const p = getPanchangam(
       selectedDate,
