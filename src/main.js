@@ -61,6 +61,17 @@ const formatTime = (date) => {
   })
 }
 
+
+const dailyWorship = [
+  ['சூரிய பகவான்', 'ஓம் சூர்யாய நமஹ', 'காலையில் சூரியனை வணங்கி நன்றி செலுத்துங்கள்.'],
+  ['சிவபெருமான்', 'ஓம் நமசிவாய', 'சிவபெருமானை நினைத்து அமைதியாக தியானம் செய்யுங்கள்.'],
+  ['முருகப்பெருமான்', 'ஓம் சரவணபவ', 'முருகப்பெருமானை வணங்கி கந்த சஷ்டி கவசம் பாராயணம் செய்யுங்கள்.'],
+  ['விநாயகர்', 'ஓம் கம் கணபதயே நமஹ', 'விநாயகருக்கு மலர் சமர்ப்பித்து வழிபடுங்கள்.'],
+  ['குரு பகவான் / தட்சிணாமூர்த்தி', 'ஓம் குரவே நமஹ', 'குருவை வணங்கி கல்வி மற்றும் ஞானம் வேண்டுங்கள்.'],
+  ['மகாலட்சுமி', 'ஓம் ஸ்ரீம் மகாலட்சுமியை நமஹ', 'விளக்கேற்றி மகாலட்சுமியை மனதார வணங்குங்கள்.'],
+  ['பெருமாள்', 'ஓம் நமோ நாராயணாய', 'பெருமாளை வணங்கி விஷ்ணு நாமம் சொல்லுங்கள்.']
+];
+
 function showCalendar(lat, lon, place, selectedDate = new Date()) {
   window.currentRasiDate = selectedDate
   try {
@@ -286,6 +297,16 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
               <h3>${tamilTithi[currentTithi.name] || currentTithi.name}</h3>
               <p>இன்றைக்கு இந்த நாளுக்கான தனிப்பட்ட பண்டிகைத் தகவல் இல்லை.</p>
             </article>`}
+        </section>
+        <h2>🙏 இன்றைய வழிபாடு</h2>
+        <section class="grid">
+          <article class="panchang-card" style="grid-column:1/-1;text-align:center;background:linear-gradient(135deg,#103d2b,#1d6848);color:white;">
+            <div class="panchang-icon">🪔</div>
+            <small style="color:#f5d76e;">இன்றைய கிழமை வழிபாடு</small>
+            <h3 style="color:#f5d76e;">${dailyWorship[selectedDate.getDay()][0]}</h3>
+            <p style="font-size:19px;font-weight:bold;">${dailyWorship[selectedDate.getDay()][1]}</p>
+            <p>${dailyWorship[selectedDate.getDay()][2]}</p>
+          </article>
         </section>
         <h2>♈ 12 ராசி பலன்கள்</h2>
         <section class="grid">
