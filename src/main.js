@@ -48,6 +48,8 @@ const tamilMasa = [
 
 import './style.css'
 import { getPanchangam, Observer, findSankrantisInRange } from '@ishubhamx/panchangam-js'
+import { LocalNotifications } from '@capacitor/local-notifications'
+import { Capacitor } from '@capacitor/core'
 
 const app = document.querySelector('#app')
 
@@ -86,6 +88,32 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
       const d = new Date(f.date)
       return d.toDateString() === selectedDate.toDateString()
     })
+
+    const upcomingFestivals = []
+    const reminderStart = new Date()
+    const seenFestivals = new Set()
+
+    for (let i = 0; i < 30; i++) {
+      const day = new Date(reminderStart)
+      day.setDate(day.getDate() + i)
+      day.setHours(12, 0, 0, 0)
+
+      const dayPanchangam = getPanchangam(
+        day, new Observer(lat, lon, 6), { timezoneOffset: 330 }
+      )
+
+      for (const f of dayPanchangam.festivals || []) {
+        const eventDate = new Date(f.date)
+        const reminderAt = new Date(eventDate)
+        reminderAt.setHours(6, 0, 0, 0)
+        const key = f.name + '|' + eventDate.toDateString()
+
+        if (!seenFestivals.has(key) && reminderAt > new Date()) {
+          seenFestivals.add(key)
+          upcomingFestivals.push({ ...f, reminderAt })
+        }
+      }
+    }
     const festivalTamil = {
       'Pradosham': 'பிரதோஷம்',
       'Ekadashi': 'ஏகாதசி',
@@ -280,6 +308,16 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
           <h3>சந்திராஷ்டமம் உள்ள ராசி: ${tamilRashi[(p.moonRashi.index + 5) % 12]}</h3>
         </article>
 
+        <h2>🔔 பண்டிகை நினைவூட்டல்கள்</h2>
+        <article class="panchang-card">
+          <p>அடுத்த 30 நாட்களின் விரதம் மற்றும் பண்டிகைகள்</p>
+          <p>${upcomingFestivals.length ? upcomingFestivals.map(f =>
+            `<small>🪔 ${translateFestival(f.name)} - ${f.reminderAt.toLocaleDateString('ta-IN', {day:'numeric', month:'long'})}</small>`
+          ).join('<br>') : 'வரவிருக்கும் நிகழ்வுகள் இல்லை'}</p>
+          <button id="festivalReminderButton" style="width:100%;padding:13px;border:0;border-radius:12px;background:#d4af37;color:#103d2b;font-size:16px;font-weight:bold;">
+            🔔 நினைவூட்டல் அமைக்க
+          </button>
+        </article>
         <h2>🔱 இன்றைய சிறப்புகள்</h2>
         <section class="grid">
           ${festivalList.length ? festivalList.map(f => `
@@ -336,6 +374,59 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
     document.querySelector('#datePicker').onchange = (e) => {
       const [y, m, d] = e.target.value.split('-').map(Number)
       showCalendar(lat, lon, place, new Date(y, m - 1, d, 12, 0, 0))
+    }
+
+    document.querySelector('#festivalReminderButton').onclick = async () => {
+      try {
+        if (!Capacitor.isNativePlatform()) {
+          alert('Android செயலியில் இந்த வசதியைப் பயன்படுத்தவும்.')
+          return
+        }
+
+        let permission = await LocalNotifications.checkPermissions()
+        if (permission.display !== 'granted') {
+          permission = await LocalNotifications.requestPermissions()
+        }
+        if (permission.display !== 'granted') {
+          alert('அறிவிப்பு அனுமதி வழங்கப்படவில்லை.')
+          return
+        }
+
+        const notifications = upcomingFestivals.map(f => {
+          const at = new Date(f.reminderAt)
+          const key = f.name + at.toDateString()
+          let id = 0
+          for (let i = 0; i < key.length; i++) {
+            id = (id * 31 + key.charCodeAt(i)) >>> 0
+          }
+          return {
+            id: (id % 2000000000) + 1,
+            title: 'நட்சத்திரா காலண்டர் - நினைவூட்டல்',
+            body: translateFestival(f.name) + ' இன்று. காலை வழிபாட்டிற்கு தயாராகுங்கள்.',
+            schedule: { at }
+          }
+        }).filter(n => n.schedule.at > new Date())
+
+        if (!notifications.length) {
+          alert('அமைக்கக்கூடிய நினைவூட்டல்கள் இல்லை.')
+          return
+        }
+
+        const pending = await LocalNotifications.getPending()
+        const idsToCancel = notifications
+          .filter(n => (pending.notifications || []).some(x => x.id === n.id))
+          .map(n => ({ id: n.id }))
+
+        if (idsToCancel.length) {
+          await LocalNotifications.cancel({ notifications: idsToCancel })
+        }
+
+        await LocalNotifications.schedule({ notifications })
+        alert(notifications.length + ' நினைவூட்டல்கள் அமைக்கப்பட்டன!')
+      } catch (error) {
+        console.error('Reminder error:', error)
+        alert('நினைவூட்டல் அமைக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.')
+      }
     }
 
   } catch (error) {
