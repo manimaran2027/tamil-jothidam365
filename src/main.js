@@ -137,7 +137,7 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
     [0, 3, 4, 5, 7],
     [1, 2, 3, 5, 7],
     [0, 1, 2, 5, 6],
-    [0, 1, 3, 4, 5],
+    [0, 1, 3, 4, 7],
     [0, 2, 4, 6, 7],
     [1, 3, 5, 6, 7]
   ]
@@ -208,8 +208,8 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
           ${[
             ['தமிழ் மாதம்', `${tamilMonthName}<br><small>${tamilDateNumber} ஆம் தேதி</small>`],
             ['திதி', tamilTithi[currentTithi.name] || currentTithi.name],
+            ['பிறை', p.paksha === 'Shukla' ? '🌒 வளர்பிறை' : '🌘 தேய்பிறை'],
             ['நட்சத்திரம்', tamilNakshatra[currentNakshatra.name] || currentNakshatra.name],
-            ['பட்சம்', p.paksha === 'Shukla' ? 'சுக்ல பட்சம்' : 'கிருஷ்ண பட்சம்'],
             ['யோகம்', ({
               Variyana: 'வரியான்',
               Parigha: 'பரிகம்',
@@ -235,6 +235,7 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
             const icons = {
               'தமிழ் மாதம்':'🗓️',
               'திதி':'🌙',
+              'பிறை':'🌘',
               'நட்சத்திரம்':'⭐',
               'பட்சம்':'☀️',
               'யோகம்':'🪷',
