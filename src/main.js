@@ -448,7 +448,22 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
           <h3>${['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'][i]} ${x}</h3><small>தினசரி ராசி பலன் பார்க்க</small></article>`).join('')}
         </section>
       
-<section class="marriage-entry" style="margin:20px 0;padding:18px;background:#103d2b;color:#fff;border:1px solid #d8b65e;border-radius:14px">
+
+<section id="astrologyServices" style="margin:20px 0;padding:18px;background:#fffdf5;color:#173522;border-radius:18px;border:1px solid #d8b65e">
+<h2 style="margin-bottom:18px">🔱 ஜோதிட சேவைகள்</h2>
+<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px">
+<button data-open-page="kundliPage" style="background:#263d75;color:white;border:0;border-radius:14px;padding:20px 8px;font-size:17px;font-weight:bold">
+<div style="font-size:42px;margin-bottom:8px">🔱</div>ஜாதகம்
+<small style="display:block;margin-top:6px">முழுமையான ஜாதகம்</small>
+</button>
+<button data-open-page="marriagePage" style="background:#a52d55;color:white;border:0;border-radius:14px;padding:20px 8px;font-size:17px;font-weight:bold">
+<div style="font-size:42px;margin-bottom:8px">💞</div>திருமணப் பொருத்தம்
+<small style="display:block;margin-top:6px">10 பொருத்தங்கள்</small>
+</button>
+</div>
+</section>
+
+<section id="marriagePage" class="marriage-entry" style="display:none;margin:20px 0;padding:18px;background:#103d2b;color:#fff;border:1px solid #d8b65e;border-radius:14px">
 <h2 style="color:#f2d58a">💍 திருமணப் பொருத்தம்</h2>
 <p>மணமகன் மற்றும் மணமகளின் நட்சத்திரம், ராசியைத் தேர்வு செய்யுங்கள்.</p>
 <h3 style="color:#f2d58a">மணமகன் விவரம்</h3>
@@ -470,10 +485,10 @@ ${nakshatraOrder.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}
 ${rasiNames.map((r,i)=>`<option value="${i}">${r}</option>`).join('')}
 </select>
 <button id="calculateMarriage" style="width:100%;padding:14px;margin-top:10px;background:#d8b65e;color:#173522;font-weight:bold;border:0;border-radius:8px">💞 பொருத்தம் பார்க்க</button>
-<div id="marriageResult"></div>
+<div id="marriageResult"></div><button data-home-page style="width:100%;padding:12px;margin-top:12px;background:#d8b65e;color:#173522;border:0;border-radius:8px;font-weight:bold">← முகப்புக்குத் திரும்பு</button>
 </section>
 
-<section class="horoscope-entry" style="margin:20px 0;padding:18px;background:#103d2b;color:#fff;border:1px solid #d8b65e;border-radius:14px">
+<section id="kundliPage" class="horoscope-entry" style="display:none;margin:20px 0;padding:18px;background:#103d2b;color:#fff;border:1px solid #d8b65e;border-radius:14px">
 <h2 style="color:#f2d58a">🔱 முழுமையான ஜாதகம்</h2>
 <p>உங்கள் பிறப்பு விவரங்களை உள்ளிட்டு ஜாதகத்தைப் பார்க்கலாம்.</p>
 <label>பிறந்த தேதி</label>
@@ -492,7 +507,7 @@ ${rasiNames.map((r,i)=>`<option value="${i}">${r}</option>`).join('')}
 <option value="12.9716,77.5946">பெங்களூரு</option>
 </select>
 <button id="generateKundli" style="width:100%;padding:14px;background:#d8b65e;color:#173522;font-weight:bold;border:0;border-radius:8px">✨ ஜாதகம் கணிக்கவும்</button>
-<div id="kundliResult"></div>
+<div id="kundliResult"></div><button data-home-page style="width:100%;padding:12px;margin-top:12px;background:#d8b65e;color:#173522;border:0;border-radius:8px;font-weight:bold">← முகப்புக்குத் திரும்பு</button>
 </section>
 </main>
       <footer>நட்சத்திரா காலண்டர் • தினமும் புதுப்பிக்கப்படும்</footer>
@@ -855,5 +870,26 @@ document.addEventListener('click', function(e) {
   } catch (error) {
     console.error('Marriage matching error:', error);
     alert(error.message || 'பொருத்தம் கணக்கிட முடியவில்லை.');
+  }
+});
+
+
+// ஜோதிட சேவைகள் பக்க மாற்றம்
+document.addEventListener('click', function(e) {
+  const openButton = e.target.closest('[data-open-page]');
+  const homeButton = e.target.closest('[data-home-page]');
+
+  if (openButton) {
+    document.querySelector('#astrologyServices').style.display = 'none';
+    document.querySelector('#marriagePage').style.display = 'none';
+    document.querySelector('#kundliPage').style.display = 'none';
+    document.getElementById(openButton.dataset.openPage).style.display = 'block';
+    return;
+  }
+
+  if (homeButton) {
+    document.querySelector('#marriagePage').style.display = 'none';
+    document.querySelector('#kundliPage').style.display = 'none';
+    document.querySelector('#astrologyServices').style.display = 'block';
   }
 });
