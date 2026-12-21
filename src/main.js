@@ -50,6 +50,7 @@ import './style.css'
 import { getPanchangam, Observer, findSankrantisInRange, getKundli } from '@ishubhamx/panchangam-js'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { Capacitor } from '@capacitor/core'
+import { nakshatraOrder, rasiNames, calculateMarriagePorutham } from './marriageMatching.js'
 
 const app = document.querySelector('#app')
 
@@ -446,7 +447,33 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
           <article class="rasi" onclick="showRasi(${i})">
           <h3>${['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'][i]} ${x}</h3><small>தினசரி ராசி பலன் பார்க்க</small></article>`).join('')}
         </section>
-      <section class="horoscope-entry" style="margin:20px 0;padding:18px;background:#103d2b;color:#fff;border:1px solid #d8b65e;border-radius:14px">
+      
+<section class="marriage-entry" style="margin:20px 0;padding:18px;background:#103d2b;color:#fff;border:1px solid #d8b65e;border-radius:14px">
+<h2 style="color:#f2d58a">💍 திருமணப் பொருத்தம்</h2>
+<p>மணமகன் மற்றும் மணமகளின் நட்சத்திரம், ராசியைத் தேர்வு செய்யுங்கள்.</p>
+<h3 style="color:#f2d58a">மணமகன் விவரம்</h3>
+<label>நட்சத்திரம்</label>
+<select id="boyNak" style="display:block;width:100%;padding:12px;margin:8px 0">
+${nakshatraOrder.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}
+</select>
+<label>ராசி</label>
+<select id="boyRasi" style="display:block;width:100%;padding:12px;margin:8px 0">
+${rasiNames.map((r,i)=>`<option value="${i}">${r}</option>`).join('')}
+</select>
+<h3 style="color:#f2d58a">மணமகள் விவரம்</h3>
+<label>நட்சத்திரம்</label>
+<select id="girlNak" style="display:block;width:100%;padding:12px;margin:8px 0">
+${nakshatraOrder.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}
+</select>
+<label>ராசி</label>
+<select id="girlRasi" style="display:block;width:100%;padding:12px;margin:8px 0">
+${rasiNames.map((r,i)=>`<option value="${i}">${r}</option>`).join('')}
+</select>
+<button id="calculateMarriage" style="width:100%;padding:14px;margin-top:10px;background:#d8b65e;color:#173522;font-weight:bold;border:0;border-radius:8px">💞 பொருத்தம் பார்க்க</button>
+<div id="marriageResult"></div>
+</section>
+
+<section class="horoscope-entry" style="margin:20px 0;padding:18px;background:#103d2b;color:#fff;border:1px solid #d8b65e;border-radius:14px">
 <h2 style="color:#f2d58a">🔱 முழுமையான ஜாதகம்</h2>
 <p>உங்கள் பிறப்பு விவரங்களை உள்ளிட்டு ஜாதகத்தைப் பார்க்கலாம்.</p>
 <label>பிறந்த தேதி</label>
@@ -789,3 +816,44 @@ function getGPS() {
 }
 
 showCalendar(11.9401, 79.4861, 'விழுப்புரம்')
+
+// திருமணப் பொருத்தம் கணக்கீடு
+document.addEventListener('click', function(e) {
+  if (e.target?.id !== 'calculateMarriage') return;
+
+  try {
+    const boyNak = Number(document.querySelector('#boyNak').value);
+    const girlNak = Number(document.querySelector('#girlNak').value);
+    const boyRasi = Number(document.querySelector('#boyRasi').value);
+    const girlRasi = Number(document.querySelector('#girlRasi').value);
+
+    const data = calculateMarriagePorutham({
+      boyNak, girlNak, boyRasi, girlRasi
+    });
+
+    const result = document.querySelector('#marriageResult');
+
+    result.innerHTML = `
+      <div style="margin-top:18px;padding:15px;background:#1b5039;border:1px solid #d8b65e;border-radius:12px">
+        <h3 style="color:#f2d58a;text-align:center">💞 திருமணப் பொருத்த முடிவு</h3>
+        <p style="text-align:center;font-size:22px;font-weight:bold;color:#f2d58a">
+          ${data.total} / ${data.outOf}
+        </p>
+        <h3 style="text-align:center">${data.verdict}</h3>
+        ${data.poruthams.map((item,i) => `
+          <div style="padding:10px;margin:7px 0;background:#103d2b;border-radius:8px">
+            <b>${i+1}. ${item.name}</b>
+            <span style="float:right;color:${item.good ? '#8ee6a8' : '#ffaaaa'}">
+              ${item.good ? '✓ உண்டு' : '✗ இல்லை'}
+            </span>
+            <p style="margin:5px 0 0;color:#d5e8dc;font-size:13px">${item.detail || ''}</p>
+          </div>
+        `).join('')}
+        <p style="font-size:13px;color:#e4d6a8">${data.note}</p>
+      </div>
+    `;
+  } catch (error) {
+    console.error('Marriage matching error:', error);
+    alert(error.message || 'பொருத்தம் கணக்கிட முடியவில்லை.');
+  }
+});
