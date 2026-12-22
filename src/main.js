@@ -84,6 +84,42 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
       { timezoneOffset: 330 }
     )
 
+    const nextSunriseDate = new Date(selectedDate)
+    nextSunriseDate.setDate(nextSunriseDate.getDate() + 1)
+    const nextDayPanchangam = getPanchangam(
+      nextSunriseDate,
+      new Observer(lat, lon, 6),
+      { timezoneOffset: 330 }
+    )
+
+    const horaPlanets = [
+      'சனி', 'குரு', 'செவ்வாய்', 'சூரியன்',
+      'சுக்கிரன்', 'புதன்', 'சந்திரன்'
+    ]
+    const weekdayLord = [3, 6, 2, 5, 1, 4, 0][selectedDate.getDay()]
+    const sunriseMs = new Date(p.sunrise).getTime()
+    const sunsetMs = new Date(p.sunset).getTime()
+    const nextSunriseMs = new Date(nextDayPanchangam.sunrise).getTime()
+    const horaData = []
+
+    for (let i = 0; i < 24; i++) {
+      const isDay = i < 12
+      const startMs = isDay
+        ? sunriseMs + (sunsetMs - sunriseMs) / 12 * i
+        : sunsetMs + (nextSunriseMs - sunsetMs) / 12 * (i - 12)
+      const endMs = isDay
+        ? sunriseMs + (sunsetMs - sunriseMs) / 12 * (i + 1)
+        : sunsetMs + (nextSunriseMs - sunsetMs) / 12 * (i - 11)
+
+      horaData.push({
+        planet: horaPlanets[(weekdayLord + i) % 7],
+        start: formatTime(new Date(startMs)),
+        end: formatTime(new Date(endMs)),
+        startMs,
+        endMs
+      })
+    }
+
     const currentTithi = p.tithis[0]
     const festivalList = (p.festivals || []).filter(f => {
       const d = new Date(f.date)
@@ -238,6 +274,75 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
     const currentNakshatra = p.nakshatras[0]
     const currentYoga = p.yogas[0]
 
+    const sunriseTimeMs = new Date(p.sunrise).getTime()
+    const findSunriseTransition = (items, name) =>
+      items.find(item =>
+        item.startTime.getTime() <= sunriseTimeMs &&
+        sunriseTimeMs < item.endTime.getTime() &&
+        (!name || item.name === name)
+      ) || items.find(item => !name || item.name === name) || items[0]
+
+    const sunriseTithi = findSunriseTransition(p.tithis)
+    const sunriseNakshatra = findSunriseTransition(p.nakshatras)
+    const sunriseYoga = findSunriseTransition(p.yogas)
+    const sunriseKarana = findSunriseTransition(p.karanas, p.karana)
+    const nextNakshatra = sunriseNakshatra
+      ? p.nakshatras.find(item => item.startTime.getTime() >= sunriseNakshatra.endTime.getTime())
+      : null
+    const nakshatraDisplay = sunriseNakshatra
+      ? `${tamilNakshatra[sunriseNakshatra.name] || sunriseNakshatra.name}${nextNakshatra ? ` ${formatTime(sunriseNakshatra.endTime)} வரை, பின்பு ${tamilNakshatra[nextNakshatra.name] || nextNakshatra.name}` : ''}`
+      : '-'
+
+    const transitionDisplay = (current, items, translate) => {
+      if (!current) return '-'
+      const next = items.find(item => item.startTime.getTime() >= current.endTime.getTime())
+      return `${translate(current.name)}${next ? ` ${formatTime(current.endTime)} வரை, பின்பு ${translate(next.name)}` : ''}`
+    }
+    const yogaTamil = name => ({
+  Vishkambha: 'விஷ்கம்பம்',
+  Priti: 'ப்ரீதி',
+  Ayushman: 'ஆயுஷ்மான்',
+  Saubhagya: 'சௌபாக்கியம்',
+  Shobhana: 'சோபனம்',
+  Atiganda: 'அதிகண்டம்',
+  Sukarman: 'சுகர்மம்',
+  Dhriti: 'த்ருதி',
+  Shula: 'சூலம்',
+  Ganda: 'கண்டம்',
+  Vriddhi: 'விருத்தி',
+  Dhruva: 'துருவம்',
+  Vyaghata: 'வியாகாதம்',
+  Harshana: 'ஹர்ஷணம்',
+  Vajra: 'வஜ்ரம்',
+  Siddhi: 'சித்தி',
+  Vyatipata: 'வியதீபாதம்',
+  Variyana: 'வரியான்',
+  Parigha: 'பரிகம்',
+  Shiva: 'சிவம்',
+  Siddha: 'சித்தம்',
+  Sadhya: 'சாத்யம்',
+  Shubha: 'சுபம்',
+  Shukla: 'சுக்லம்',
+  Brahma: 'பிரம்மம்',
+  Indra: 'இந்திரம்',
+  Vaidhriti: 'வைதிருதி'
+})[name] || name
+    const karanaTamil = name => ({
+      Bava: 'பவம்', Balava: 'பாலவம்', Kaulava: 'கௌலவம்',
+      Taitila: 'தைதுலம்', Gara: 'கரசை', Vanija: 'வணிசை',
+      Vishti: 'பத்திரை', Shakuni: 'சகுனி',
+      Chatushpada: 'சதுஷ்பாதம்', Naga: 'நாகம்',
+      Kimstughna: 'கிம்ஸ்துக்னம்'
+    })[name] || name
+
+    const tithiDisplay = transitionDisplay(sunriseTithi, p.tithis, name => tamilTithi[name] || name)
+    const yogaDisplay = transitionDisplay(sunriseYoga, p.yogas, yogaTamil)
+    const karanaDisplay = transitionDisplay(sunriseKarana, p.karanas, karanaTamil)
+
+    const transitionTimeText = item => item
+      ? `<small class="transition-time">தொடக்கம்: ${formatTime(item.startTime)}<br>முடிவு: ${formatTime(item.endTime)}</small>`
+      : ''
+
     const times = {
       'சூரிய உதயம்': formatTime(p.sunrise),
       'சூரிய அஸ்தமனம்': formatTime(p.sunset),
@@ -318,6 +423,39 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
 
     const tamilMonthName = tamilSolarMasa[p.sunRashi.index]
 
+window.spiritualCalendarData = {
+  date: selectedDate.toLocaleDateString('ta-IN'),
+  tamilMonth: tamilMonthName,
+  tamilDate: tamilDateNumber,
+  tithi: tamilTithi[currentTithi.name] || currentTithi.name,
+  paksha: p.paksha === 'Shukla' ? 'வளர்பிறை' : 'தேய்பிறை',
+  nakshatra: tamilNakshatra[currentNakshatra.name] || currentNakshatra.name,
+  yoga: yogaTamil(currentYoga.name),
+  tithiTiming: sunriseTithi ? { start: formatTime(sunriseTithi.startTime), end: formatTime(sunriseTithi.endTime) } : null,
+  tithiDisplay,
+  yogaDisplay,
+  karanaDisplay,
+  nakshatraTiming: sunriseNakshatra ? { start: formatTime(sunriseNakshatra.startTime), end: formatTime(sunriseNakshatra.endTime) } : null,
+  nakshatraDisplay,
+  yogaTiming: sunriseYoga ? { start: formatTime(sunriseYoga.startTime), end: formatTime(sunriseYoga.endTime) } : null,
+  karana: ({
+    Bava: 'பவம்', Balava: 'பாலவம்', Kaulava: 'கௌலவம்',
+    Taitila: 'தைதுலம்', Gara: 'கரசை', Vanija: 'வணிசை',
+    Vishti: 'பத்திரை', Shakuni: 'சகுனி',
+    Chatushpada: 'சதுஷ்பாதம்', Naga: 'நாகம்',
+    Kimstughna: 'கிம்ஸ்துக்னம்'
+  })[p.karana] || p.karana,
+  karanaTiming: sunriseKarana ? { start: formatTime(sunriseKarana.startTime), end: formatTime(sunriseKarana.endTime) } : null,
+  moonRasi: tamilRashi[p.moonRashi.index],
+  sunRasi: tamilRashi[p.sunRashi.index],
+  times: { ...times },
+  gowri: [...gowriGoodTimes],
+  hora: [...horaData],
+  latitude: lat,
+  longitude: lon
+}
+
+
     app.innerHTML = `
       <header>
         <div class="brand"><span class="brand-lamp">🪔</span><span class="brand-name">நட்சத்திரா காலண்டர்</span></div>
@@ -337,62 +475,70 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
           </div>
         </section>
         
-<h2>🌞 தினசரி பஞ்சாங்கம்</h2>
+
+<section id="spiritualServices" style="margin:20px 0;padding:18px;background:#fffdf5;color:#173522;border:1px solid #d8b65e;border-radius:18px">
+<h2 class="section-heading spiritual-heading">🙏 ஆன்மிக தகவல்கள்</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;text-align:center;align-items:start;grid-auto-rows:1fr">
+${[
+['today-panchangam.jpg','இன்றைய பஞ்சாங்கம்'],
+['rahu-kuligai-yamagandam.jpg','ராகு, குளிகை, எமகண்டம்'],
+['gowri-panchangam.jpg','கௌரி பஞ்சாங்கம்'],
+['planetary-hora.jpg','கிரக ஓரைகளின் காலம்'],
+['kari-days.jpg','கரி நாட்கள், அஷ்டமி, நவமி மற்றும் தசமி'],
+['today-panchangam.jpg','வாஸ்து நாட்கள்'],
+['vastu.jpg','வாஸ்து வழிகாட்டி'],
+['pancha-pakshi.jpg','பஞ்ச பட்சி சாஸ்திரம் / கணக்கீடு'],
+
+['numerology.jpg','எண் கணிதம்'],
+['dhanishta-panchami.jpg','தனிஷ்டா பஞ்சமி (திதி / அடைப்பு)'],
+['stories-articles.jpg','கதைகள் / கட்டுரைகள்'],
+['astrologer-posts.jpg','ஜோதிடர் பதிவுகள்']
+].map(([image,name],i)=>`
+<button data-spiritual-page="${i}" style="border:0;background:transparent;color:#173522;display:flex;flex-direction:column;align-items:center;width:100%;padding:5px 2px;font-size:14px;line-height:1.4;font-weight:bold;white-space:normal">
+<img src="/assets/spiritual-icons/${image}" alt="${name}" style="display:block;width:76px;height:76px;object-fit:cover;border-radius:18px;border:2px solid #d8b65e;box-shadow:0 4px 10px #0003;margin:0 auto 8px">
+${name}
+</button>`).join('')}
+</div>
+</section>
+
+<h2 class="section-heading panchang-heading">🌞 தினசரி பஞ்சாங்கம்</h2>
         <section class="grid panchang-grid">
           ${[
             ['தமிழ் மாதம்', `${tamilMonthName}<br><small>${tamilDateNumber} ஆம் தேதி</small>`],
-            ['திதி', tamilTithi[currentTithi.name] || currentTithi.name],
+            ['திதி', tithiDisplay],
             ['பிறை', p.paksha === 'Shukla' ? '🌒 வளர்பிறை' : '🌘 தேய்பிறை'],
-            ['நட்சத்திரம்', tamilNakshatra[currentNakshatra.name] || currentNakshatra.name],
-            ['யோகம்', ({
-              Variyana: 'வரியான்',
-              Parigha: 'பரிகம்',
-              Shiva: 'சிவம்',
-              Siddha: 'சித்தம்'
-            })[currentYoga.name] || currentYoga.name],
-            ['கரணம்', ({
-              Bava: 'பவம்',
-              Balava: 'பாலவம்',
-              Kaulava: 'கௌலவம்',
-              Taitila: 'தைதுலம்',
-              Gara: 'கரசை',
-              Vanija: 'வணிசை',
-              Vishti: 'பத்திரை',
-              Shakuni: 'சகுனி',
-              Chatushpada: 'சதுஷ்பாதம்',
-              Naga: 'நாகம்',
-              Kimstughna: 'கிம்ஸ்துக்னம்'
-            })[p.karana] || p.karana],
+            ['நட்சத்திரம்', nakshatraDisplay],
+            ['யோகம்', yogaDisplay],
+            ['கரணம்', karanaDisplay],
             ['சந்திர ராசி', tamilRashi[p.moonRashi.index]],
             ['சூரிய ராசி', tamilRashi[p.sunRashi.index]]
           ].map(([name,value])=>{
             const icons = {
-              'தமிழ் மாதம்':'🗓️',
-              'திதி':'🌙',
-              'பிறை':'🌘',
-              'நட்சத்திரம்':'⭐',
-              'பட்சம்':'☀️',
-              'யோகம்':'🪷',
-              'கரணம்':'🔱',
-              'சந்திர ராசி':'🌜',
-              'சூரிய ராசி':'☀️'
+              'தமிழ் மாதம்':'tamil-month.png',
+              'திதி':'tithi.png',
+              'பிறை':'paksha.png',
+              'நட்சத்திரம்':'nakshatra.png',
+              'யோகம்':'yogam.png',
+              'கரணம்':'karanam.png',
+              'சந்திர ராசி':'moon-rasi.png',
+              'சூரிய ராசி':'sun-rasi.png'
             };
             return `
           <article class="panchang-card">
-            <div class="panchang-icon">${icons[name] || '✨'}</div>
+            <div class="panchang-icon"><img src="/assets/panchangam-icons/${icons[name]}" alt="${name}" style="width:60px;height:60px;object-fit:contain;border-radius:14px"></div>
             <small>${name}</small><h3>${value}</h3>
           </article>`
           }).join('')}
         </section>
-        <h2>⏰ தினசரி நேரங்கள்</h2>
+        <h2 class="section-heading timing-heading">⏰ தினசரி நேரங்கள்</h2>
         <section class="grid">
-          ${Object.entries({'சூரிய உதயம்':'🌅','சூரிய அஸ்தமனம்':'🌇','சந்திர உதயம்':'🌙','சந்திர அஸ்தமனம்':'🌜','நல்ல நேரம்':'✨','ராகு காலம்':'🐍','எமகண்டம்':'⏳','குளிகை':'🪔'}).map(([x,icon],i)=>`
-          <article class="time-card time-${i}"><div class="time-icon">${icon}</div><small>${translateFestival(x)}</small><h3>${times[x] || 'கணக்கீடு தேவை'}</h3></article>`).join('')}
+          ${Object.entries({'சூரிய உதயம்':'sunrise.png','சூரிய அஸ்தமனம்':'sunset.png','சந்திர உதயம்':'moonrise.png','சந்திர அஸ்தமனம்':'moonset.png','நல்ல நேரம்':'good-time.png','ராகு காலம்':'rahu-kalam.png','எமகண்டம்':'yamagandam.png','குளிகை':'kuligai.png'}).map(([x,icon],i)=>`
+          <article class="time-card time-${i}"><div class="time-icon"><img src="/assets/panchangam-icons/${icon}" alt="${x}" style="width:76px;height:76px;object-fit:contain;border-radius:14px"></div><small>${translateFestival(x)}</small><h3>${times[x] || 'கணக்கீடு தேவை'}</h3></article>`).join('')}
         </section>
         <h2>🌼 கௌரி நல்ல நேரம்</h2>
         <section class="grid">
           <article class="time-card">
-            <div class="time-icon">🌼</div>
+            <div class="time-icon"><img src="/assets/panchangam-icons/good-time.png" alt="கௌரி நல்ல நேரம்" style="width:76px;height:76px;object-fit:contain;border-radius:14px"></div>
             <small>காலை • மாலை</small>
             <h3>${gowriGoodTimes.join('<br>')}</h3>
           </article>
@@ -441,11 +587,12 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
             <p>${dailyWorship[selectedDate.getDay()][2]}</p>
           </article>
         </section>
-        <h2>♈ 12 ராசி பலன்கள்</h2>
+        <h2 class="section-heading rasi-heading">♈ 12 ராசி பலன்கள்</h2>
         <section class="grid">
           ${['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்'].map((x,i)=>`
           <article class="rasi" onclick="showRasi(${i})">
-          <h3>${['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'][i]} ${x}</h3><small>தினசரி ராசி பலன் பார்க்க</small></article>`).join('')}
+<img class="rasi-icon" src="/assets/rasi-icons/${['mesham.png','rishabam.png','mithunam.png','kadagam.png','simmam.png','kanni.png','thulam.png','viruchigam.png','dhanusu.png','magaram.png','kumbam.png','meenam.png'][i]}" alt="${x}">
+          <small>தினசரி ராசி பலன்</small></article>`).join('')}
         </section>
       
 
@@ -454,11 +601,11 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px">
 <button data-open-page="kundliPage" style="background:#263d75;color:white;border:0;border-radius:14px;padding:20px 8px;font-size:17px;font-weight:bold">
 <div style="font-size:42px;margin-bottom:8px">🔱</div>ஜாதகம்
-<small style="display:block;margin-top:6px">முழுமையான ஜாதகம்</small>
+
 </button>
 <button data-open-page="marriagePage" style="background:#a52d55;color:white;border:0;border-radius:14px;padding:20px 8px;font-size:17px;font-weight:bold">
 <div style="font-size:42px;margin-bottom:8px">💞</div>திருமணப் பொருத்தம்
-<small style="display:block;margin-top:6px">10 பொருத்தங்கள்</small>
+
 </button>
 </div>
 </section>
@@ -892,4 +1039,661 @@ document.addEventListener('click', function(e) {
     document.querySelector('#kundliPage').style.display = 'none';
     document.querySelector('#astrologyServices').style.display = 'block';
   }
+});
+
+
+// ஆன்மிக தகவல்கள் - தனிப்பக்க Navigation
+document.addEventListener('click', function(e) {
+  const button = e.target.closest('[data-spiritual-page]');
+  if (!button) return;
+
+  const index = Number(button.dataset.spiritualPage);
+  const d = window.spiritualCalendarData || {};
+
+  const pages = [
+    {
+      title: 'இன்றைய பஞ்சாங்கம்',
+      content: `
+        <h3>📅 இன்றைய பஞ்சாங்க விவரங்கள்</h3>
+        <p>தேதி: ${d.date || 'தகவல் இல்லை'}</p>
+        <p>தமிழ் மாதம்: ${d.tamilMonth || '-'} ${d.tamilDate || ''}</p>
+        <p>திதி: ${d.tithiDisplay || d.tithi || '-'}</p>
+        <p>பிறை: ${d.paksha || '-'}</p>
+        <p>நட்சத்திரம்: ${d.nakshatraDisplay || d.nakshatra || '-'}</p>
+        <p>யோகம்: ${d.yogaDisplay || d.yoga || '-'}</p>
+        <p>கரணம்: ${d.karanaDisplay || d.karana || '-'}</p>
+        <p>சந்திர ராசி: ${d.moonRasi || '-'}</p>
+        <p>சூரிய ராசி: ${d.sunRasi || '-'}</p>`
+    },
+    {
+      title: 'ராகு, குளிகை, எமகண்டம்',
+      content: `
+        <h3>⏰ இன்றைய நேரங்கள்</h3>
+        <p>ராகு காலம்: ${d.times?.['ராகு காலம்'] || '-'}</p>
+        <p>குளிகை: ${d.times?.['குளிகை'] || '-'}</p>
+        <p>எமகண்டம்: ${d.times?.['எமகண்டம்'] || '-'}</p>
+        <p>நல்ல நேரம்: ${d.times?.['நல்ல நேரம்'] || '-'}</p>
+        <p>இவை பாரம்பரிய பஞ்சாங்க வழிகாட்டுதல்கள்.</p>`
+    },
+    {
+      title: 'கௌரி பஞ்சாங்கம்',
+      content: `
+        <h3>🌼 இன்றைய கௌரி நல்ல நேரம்</h3>
+        ${(d.gowri || []).map((t, i) => `<p>${i === 0 ? 'காலை' : 'மாலை'}: ${t}</p>`).join('')}
+        <p>கௌரி பஞ்சாங்கம் எட்டு பிரிவுகளாகப் பகுக்கப்பட்ட பாரம்பரிய நேர வழிகாட்டி.</p>`
+    },
+    {
+      title: 'கிரக ஓரைகளின் காலம்',
+      content: `
+        <h3>🪐 இன்றைய 24 கிரக ஓரைகள்</h3>
+        <p>சூரிய உதயம்: ${d.times?.['சூரிய உதயம்'] || '-'}</p>
+        <p>சூரிய அஸ்தமனம்: ${d.times?.['சூரிய அஸ்தமனம்'] || '-'}</p>
+        ${(() => {
+          const now = Date.now()
+          const current = (d.hora || []).findIndex(h => now >= h.startMs && now < h.endMs)
+          const next = current >= 0 ? current + 1 : (d.hora || []).findIndex(h => h.startMs > now)
+          const list = d.hora || []
+          return `
+            <div style="background:#173522;color:#f5d77a;padding:12px;border-radius:12px;margin:12px 0">
+              <h3>இப்போதைய ஓரை</h3>
+              ${current >= 0 ? `<b>${list[current].planet} ஓரை</b><p>${list[current].start} - ${list[current].end}</p>` : '<p>இன்றைய ஓரை நேரத்திற்கு வெளியே உள்ளது.</p>'}
+              <h3>அடுத்த ஓரை</h3>
+              ${next >= 0 && list[next] ? `<b>${list[next].planet} ஓரை</b><p>${list[next].start} - ${list[next].end}</p>` : '<p>தகவல் இல்லை</p>'}
+            </div>
+            <h3>பகல் மற்றும் இரவு ஓரை அட்டவணை</h3>
+            <div style="display:grid;grid-template-columns:1fr;gap:10px">
+              ${list.map((h,i) => `
+                <div style="padding:12px;border:1px solid #d8b65e;border-radius:12px;background:${i === current ? '#d8b65e' : '#174a37'};color:${i === current ? '#173522' : '#fff'}">
+                  <div style="font-size:17px;font-weight:bold;margin-bottom:8px">${i+1}. ${h.planet} ஓரை ${i === current ? '— இப்போது' : ''}</div>
+                  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                    <div><div style="color:${i === current ? '#173522' : '#f5d77a'};font-size:13px">தொடக்கம்</div><div>${h.start}</div></div>
+                    <div><div style="color:${i === current ? '#173522' : '#f5d77a'};font-size:13px">முடிவு</div><div>${h.end}</div></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <p style="font-size:12px">குறிப்பு: கிரக ஓரை நேரங்கள் பாரம்பரிய ஜோதிடக் கணக்கீட்டு முறையை அடிப்படையாகக் கொண்டவை.</p>
+          `
+        })()}`
+    },
+    {
+      title: 'கரி நாட்கள், அஷ்டமி, நவமி மற்றும் தசமி',
+      content: `
+        <h3>🌙 மாதாந்திர திதி நாட்கள்</h3>
+        <p>மாதம் மற்றும் வருடத்தைத் தேர்வு செய்து திதி நாட்களைக் காணலாம்.</p>
+        <label for="tithiMonth" style="display:block;margin:12px 0 5px">மாதம் தேர்வு</label>
+        <input id="tithiMonth" type="month" style="width:100%;padding:12px;border-radius:8px">
+        <button id="tithiSearchButton" style="width:100%;padding:12px;margin-top:12px;background:#d8b65e;color:#173522;border:0;border-radius:8px;font-weight:bold">தேதிகளைக் கணக்கிடு</button>
+        <div id="tithiResults" style="margin-top:18px"></div>
+        <hr style="border-color:#d8b65e;margin:18px 0">
+        <h3>🗓️ கரிநாள்</h3>
+        <p>சரிபார்க்கப்பட்ட தமிழ் நாள்காட்டித் தேதிப் பட்டியல் விரைவில் இணைக்கப்படும்.</p>`
+    },
+    {
+      title: 'வாஸ்து நாட்கள்',
+      content: `<h3>📅 2026–2027 வாஸ்து நாட்கள்</h3>
+        <p>பூமி பூஜை மற்றும் கட்டுமானத் தொடக்கத்திற்கான பாரம்பரிய வாஸ்து நாட்கள்.</p>
+        <label style="display:block;margin:12px 0 5px">ஆண்டைத் தேர்வு செய்யவும்</label>
+        <select id="vastuYear" style="width:100%;padding:12px;border-radius:8px">
+          <option value="2026">2026</option>
+          <option value="2027">2027</option>
+        </select>
+        <div id="vastuDaysResults" style="margin-top:14px"></div>
+        <p style="font-size:12px;color:#f5d77a">குறிப்பு: இவை பாரம்பரிய பஞ்சாங்கத் தகவல்கள். ஊர் மற்றும் பஞ்சாங்க மரபுக்கு ஏற்ப நேரத்தை உறுதிப்படுத்தவும்.</p>
+        `
+    },
+    {
+      title: 'வாஸ்து வழிகாட்டி',
+      content: `
+        <h3>🏠 மனை வாஸ்து வழிகாட்டி</h3>
+        <p>மனை மற்றும் கட்டிட விவரங்களை உள்ளிட்டு பாரம்பரிய வாஸ்து வழிகாட்டுதலைப் பெறலாம்.</p>
+        <label style="display:block;margin:12px 0 5px">கட்டிட வகை</label>
+        <select id="vastuType" style="width:100%;padding:12px;border-radius:8px">
+          <option value="வீடு">வீடு</option>
+          <option value="கடை">கடை</option>
+          <option value="அலுவலகம்">அலுவலகம்</option>
+        </select>
+        <label style="display:block;margin:12px 0 5px">மனை எந்தத் திசை பார்த்துள்ளது?</label>
+        <select id="vastuDirection" style="width:100%;padding:12px;border-radius:8px">
+          <option value="கிழக்கு">கிழக்கு</option>
+          <option value="மேற்கு">மேற்கு</option>
+          <option value="வடக்கு">வடக்கு</option>
+          <option value="தெற்கு">தெற்கு</option>
+          <option value="வடகிழக்கு">வடகிழக்கு</option>
+          <option value="தென்கிழக்கு">தென்கிழக்கு</option>
+          <option value="தென்மேற்கு">தென்மேற்கு</option>
+          <option value="வடமேற்கு">வடமேற்கு</option>
+        </select>
+        <label style="display:block;margin:12px 0 5px">மனை நீளம் (அடி)</label>
+        <input id="vastuLength" type="number" min="1" placeholder="உதா: 40" style="width:100%;padding:12px;border-radius:8px">
+        <label style="display:block;margin:12px 0 5px">மனை அகலம் (அடி)</label>
+        <input id="vastuWidth" type="number" min="1" placeholder="உதா: 20" style="width:100%;padding:12px;border-radius:8px">
+        <button id="vastuCalculate" style="width:100%;padding:14px;margin-top:16px;background:#d8b65e;color:#173522;border:0;border-radius:10px;font-weight:bold">வாஸ்து வழிகாட்டுதலைப் பார்க்க</button>
+        <div id="vastuResults" style="margin-top:18px"></div>
+        <hr style="border-color:#d8b65e;margin:18px 0">
+        <hr style="border-color:#d8b65e;margin:18px 0">
+        <h3>🧭 அடிப்படை வாஸ்து குறிப்புகள்</h3>
+        <p>வடகிழக்கு: பூஜையறை அல்லது திறந்த வெளி அமைப்பை பாரம்பரியமாகப் பரிந்துரைக்கின்றனர்.</p>
+        <p>தென்கிழக்கு: சமையலறைக்கு பாரம்பரியமாகக் கூறப்படும் திசை.</p>
+        <p>தென்மேற்கு: படுக்கையறைக்கு பாரம்பரியமாகக் கூறப்படும் திசை.</p>
+        <p>குறிப்பு: இவை பாரம்பரிய நம்பிக்கைகள் மட்டுமே. உண்மையான கட்டிடத் திட்டத்திற்கு பொறியாளர் மற்றும் கட்டிட நிபுணரின் ஆலோசனை அவசியம்.</p>`
+    },
+    {
+      title: 'பஞ்ச பட்சி சாஸ்திரம் / கணக்கீடு',
+      content: `
+        <h3>🐦 பஞ்சபட்சி சாஸ்திரம்</h3>
+        <p>பஞ்சபட்சி என்பது ஐந்து பறவைகளை அடிப்படையாகக் கொண்ட பாரம்பரிய தமிழ் ஜோதிட முறை.</p>
+        <p>ஐந்து பறவைகள்: வல்லூறு, ஆந்தை, காகம், கோழி, மயில்.</p>
+        <p>பிறந்த நட்சத்திரம் மற்றும் நேரத்தை அடிப்படையாகக் கொண்டு பாரம்பரிய கணக்கீடுகள் செய்யப்படுகின்றன.</p>
+        <p>இது தற்போது விளக்கப் பகுதி மட்டுமே; கணக்கீடு பின்னர் சேர்க்கப்படும்.</p>`
+    },
+
+    {
+      title: 'எண் கணிதம்',
+      content: `
+        <h3>🔢 எண் கணிதக் கணிப்பான்</h3>
+        <p>உங்கள் பிறந்த தேதி மற்றும் பெயரை உள்ளிட்டு எண் கணித விவரங்களை அறியலாம்.</p>
+
+        <label style="display:block;margin:14px 0 6px">பிறந்த தேதி</label>
+        <input type="date" id="numBirthDate" style="width:100%;padding:12px;border-radius:8px;border:1px solid #d8b65e">
+
+        <label style="display:block;margin:14px 0 6px">பெயர் (ஆங்கிலத்தில்)</label>
+        <input type="text" id="numName" placeholder="Enter your name" style="width:100%;padding:12px;border-radius:8px;border:1px solid #d8b65e">
+
+        <label style="display:block;margin:14px 0 6px">பெயர் எண் கணக்கிடும் முறை</label>
+        <select id="numMethod" style="width:100%;padding:12px;border-radius:8px;border:1px solid #d8b65e">
+          <option value="chaldean">Chaldean முறை</option>
+          <option value="pythagorean">Pythagorean முறை</option>
+        </select>
+
+        <button id="numCalculate" style="width:100%;padding:14px;margin-top:18px;background:#d8b65e;color:#173522;border:0;border-radius:10px;font-weight:bold">கணக்கிடுக</button>
+
+        <div id="numResults" style="margin-top:18px"></div>
+        <p style="margin-top:16px;font-size:13px">குறிப்பு: எண் கணிதம் பாரம்பரிய நம்பிக்கை சார்ந்த விளக்கம் மட்டுமே; அறிவியல் கணிப்பு அல்ல.</p>`
+    },
+    {
+      title: 'தனிஷ்டா பஞ்சமி (திதி / அடைப்பு)',
+      content: `
+        <h3>🌙 தனிஷ்டா பஞ்சமி / பஞ்சக காலக் கணிப்பான்</h3>
+        <p>தனிஷ்டா (அவிட்டம்) முதல் ரேவதி வரை உள்ள ஐந்து நட்சத்திரங்களின் காலத்தை மாத வாரியாகக் காணலாம்.</p>
+        <label style="display:block;margin:14px 0 6px">மாதம் தேர்வு செய்யவும்</label>
+        <input type="month" id="panchakaMonth" style="width:100%;padding:12px;border:1px solid #d8b65e;border-radius:8px">
+        <button id="panchakaSearch" style="width:100%;padding:14px;margin-top:14px;background:#d8b65e;color:#173522;border:0;border-radius:10px;font-weight:bold">கணக்கிடுக</button>
+        <div id="panchakaResults" style="margin-top:18px"></div>
+        <p style="font-size:12px;margin-top:14px">குறிப்பு: இது ஐந்து நட்சத்திரங்களின் காலத்தைக் காட்டும் பஞ்சாங்கக் கணிப்பு. குறிப்பிட்ட சடங்கு அல்லது அடைப்பு நாள் முடிவுகளுக்கு உள்ளூர் பஞ்சாங்க மரபைச் சரிபார்க்கவும்.</p>`
+    },
+    {
+      title: 'கதைகள் / கட்டுரைகள்',
+      content: `
+        <h3>📖 தமிழ் ஆன்மிகக் கதைகள் நூலகம்</h3>
+        <p>புராணங்கள், பக்தி வரலாறுகள் மற்றும் கோயில் சிறப்புகளைத் தமிழில் படிக்கலாம்.</p>
+        <div style="display:grid;gap:12px;margin-top:16px">
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">🔱 சிவபெருமானின் திருவிளையாடல்கள்</summary>
+            <p>மதுரையில் சிவபெருமான் நிகழ்த்தியதாகப் போற்றப்படும் திருவிளையாடல்கள் பல புராண மரபுகளில் கூறப்படுகின்றன. புலவர்களுக்கு அருள் செய்தல், பக்தர்களின் துயர் நீக்குதல், மக்களின் அகந்தையை நீக்கி உண்மையை உணர்த்துதல் போன்ற நிகழ்வுகள் இதில் இடம்பெறுகின்றன.</p>
+            <p>இந்தக் கதைகள் பக்தி, பணிவு, அன்பு மற்றும் இறைநம்பிக்கையின் முக்கியத்துவத்தை எடுத்துரைக்கின்றன.</p>
+          </details>
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">🦚 முருகப்பெருமானின் ஆறுபடை வீடுகள்</summary>
+            <p>திருப்பரங்குன்றம், திருச்செந்தூர், பழனி, சுவாமிமலை, திருத்தணி, பழமுதிர்ச்சோலை ஆகிய ஆறு தலங்கள் முருகப்பெருமானின் ஆறுபடை வீடுகளாகப் போற்றப்படுகின்றன.</p>
+            <p>ஒவ்வொரு தலமும் முருகனின் அருள், ஞானம், வீரியம் மற்றும் பக்தி மரபுடன் தொடர்புடைய தனிச்சிறப்பைக் கொண்டுள்ளது.</p>
+          </details>
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">🐘 விநாயகர் புராணக் கதை</summary>
+            <p>பார்வதி தேவியால் உருவாக்கப்பட்ட பாலகனை சிவபெருமான் யானை முகத்துடன் அருள்புரிந்து விநாயகராக மாற்றியதாகப் புராணங்கள் கூறுகின்றன.</p>
+            <p>எந்தச் செயலைத் தொடங்கினாலும் முதலில் விநாயகரை வணங்கும் வழக்கம் தடைகள் நீங்கி நன்மை உண்டாகும் என்ற பக்தி நம்பிக்கையை உணர்த்துகிறது.</p>
+          </details>
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">🙏 63 நாயன்மார்கள் வரலாறு</summary>
+            <p>சிவபெருமானின் மீது ஆழ்ந்த பக்தி கொண்ட 63 சிவனடியார்கள் நாயன்மார்கள் என்று போற்றப்படுகின்றனர். அரசர்கள், உழவர்கள், வணிகர்கள் உள்ளிட்ட பல்வேறு சமூகப் பின்னணியினர் இதில் இடம்பெறுகின்றனர்.</p>
+            <p>அவர்களின் பக்தி வரலாறுகள் பெரியபுராணத்தில் தொகுக்கப்பட்டுள்ளன. இறைபக்தி, தொண்டு, அன்பு ஆகியவற்றை இவை எடுத்துரைக்கின்றன.</p>
+          </details>
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">🏛️ புகழ்பெற்ற கோயில்களின் சிறப்புகள்</summary>
+            <p>தமிழகத்தின் பழமையான கோயில்கள் கட்டிடக்கலை, சிற்பங்கள், கல்வெட்டுகள், திருவிழாக்கள் மற்றும் பக்தி மரபுகளுக்குப் புகழ்பெற்றவை.</p>
+            <p>மதுரை மீனாட்சி அம்மன் கோயில், தஞ்சைப் பெரிய கோயில், சிதம்பரம் நடராஜர் கோயில் போன்ற தலங்களின் வரலாறு மற்றும் சிறப்புகளை அடுத்த கட்டங்களில் விரிவாகச் சேர்க்கலாம்.</p>
+          </details>
+        </div>
+        <p style="font-size:12px;margin-top:14px">குறிப்பு: இவை புராண மற்றும் பக்தி மரபுகளை அடிப்படையாகக் கொண்ட சுருக்கங்கள்.</p>`
+    },
+    {
+      title: 'ஜோதிடர் பதிவுகள்',
+      content: `
+        <h3>🔮 ஜோதிட கேள்விகள் & பதில்கள்</h3>
+        <p>கீழே உள்ள கேள்விகளைத் தொட்டால் விரிவான ஜோதிட விளக்கங்களைப் படிக்கலாம்.</p>
+        <div style="display:grid;gap:12px;margin-top:16px">
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">🪐 சனி லக்னத்தில் இருந்தால் என்ன பலன்?</summary>
+            <p>பொறுமை, கடின உழைப்பு, பொறுப்புணர்வு மற்றும் அனுபவத்தின் மூலம் முன்னேறும் தன்மை ஏற்படும் என்று பாரம்பரிய ஜோதிடம் கூறுகிறது. சனியின் பலம், பார்வை, ராசி மற்றும் தசையைப் பொறுத்து பலன் மாறும்.</p>
+          </details>
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">🟡 ஒன்பதாம் வீட்டில் குரு இருந்தால் என்ன பலன்?</summary>
+            <p>பாக்கியம், உயர்கல்வி, ஆன்மிக ஈடுபாடு, ஆசிரியர்கள் மற்றும் தந்தை வழி ஆதரவு ஆகியவற்றிற்கு சாதகமாகக் கருதப்படுகிறது. குருவின் நிலை மற்றும் பார்வைகளைப் பொறுத்து பலன் மாறும்.</p>
+          </details>
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">🔴 ஏழாம் வீட்டில் செவ்வாய் இருந்தால் என்ன பலன்?</summary>
+            <p>திருமண வாழ்க்கை, கூட்டுத் தொழில் மற்றும் உறவுகளில் வேகம், துணிவு, கருத்து வேறுபாடு போன்றவற்றுடன் தொடர்புபடுத்தப்படுகிறது. செவ்வாய் தோஷத்தை முழு ஜாதகத்தையும் பார்த்தே முடிவு செய்ய வேண்டும்.</p>
+          </details>
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">🌙 லக்னத்தில் சந்திரன் இருந்தால் என்ன பலன்?</summary>
+            <p>உணர்ச்சிப்பூர்வமான இயல்பு, கற்பனைத் திறன் மற்றும் பிறருடன் பழகும் தன்மை இருக்கலாம். சந்திரனின் வளர்பிறை, தேய்பிறை மற்றும் பலம் முக்கியம்.</p>
+          </details>
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">☀️ பத்தாம் வீட்டில் சூரியன் இருந்தால் என்ன பலன்?</summary>
+            <p>தலைமைப் பண்பு, அதிகாரம், தொழில் முன்னேற்றம் மற்றும் சமூக அங்கீகாரத்துடன் தொடர்புபடுத்தப்படுகிறது. சூரியனின் பலம் மற்றும் பிற கிரகங்களின் தொடர்பு பலனை மாற்றும்.</p>
+          </details>
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">💎 ஏழாம் வீட்டில் சுக்கிரன் இருந்தால் என்ன பலன்?</summary>
+            <p>திருமண உறவு, அன்பு, கலை ரசனை மற்றும் வாழ்க்கைத் துணையுடன் இணக்கத்தைக் குறிக்கும் அமைப்பாகக் கருதப்படுகிறது. சுக்கிரனின் நிலை மற்றும் பாதிப்புகளையும் பார்க்க வேண்டும்.</p>
+          </details>
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">🐉 பத்தாம் வீட்டில் ராகு இருந்தால் என்ன பலன்?</summary>
+            <p>புதிய துறைகளில் ஆர்வம், தொழில் லட்சியம், புகழ் மற்றும் வித்தியாசமான பாதையில் முன்னேறும் விருப்பத்துடன் தொடர்புபடுத்தப்படுகிறது. ராகுவின் ராசி அதிபதி மற்றும் தசை முக்கியம்.</p>
+          </details>
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">📚 இரண்டாம் வீட்டில் புதன் இருந்தால் என்ன பலன்?</summary>
+            <p>பேச்சுத் திறன், கணிதம், வணிக அறிவு, கல்வி மற்றும் பணம் தொடர்பான திறமைகளுக்கு சாதகமாகக் கருதப்படுகிறது. புதனின் பலம் மற்றும் சேர்க்கைகளைக் கவனிக்க வேண்டும்.</p>
+          </details>
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">🔥 நான்காம் வீட்டில் செவ்வாய் இருந்தால் என்ன பலன்?</summary>
+            <p>வீடு, நிலம், வாகனம், தாயார் மற்றும் குடும்ப அமைதியுடன் தொடர்புபடுத்தப்படுகிறது. சொத்து முயற்சிகளும் மன அமைதியும் முழு ஜாதகத்தைப் பொறுத்து அமையும்.</p>
+          </details>
+          <details style="padding:14px;background:#174a37;color:white;border:1px solid #d8b65e;border-radius:12px">
+            <summary style="color:#f5d77a;font-weight:bold;cursor:pointer">🪷 பன்னிரண்டாம் வீட்டில் குரு இருந்தால் என்ன பலன்?</summary>
+            <p>ஆன்மிகம், தானம், வெளிநாட்டுத் தொடர்புகள், பயணம் மற்றும் செலவுகளில் நன்மை தரும் வாய்ப்புகளுடன் தொடர்புபடுத்தப்படுகிறது. குருவின் பலம் மற்றும் பார்வைகளைப் பார்க்க வேண்டும்.</p>
+          </details>
+        </div>
+        <p style="font-size:12px;margin-top:14px">குறிப்பு: இவை பொதுவான பாரம்பரிய ஜோதிட விளக்கங்கள் மட்டுமே. லக்னம், ராசி, கிரக பலம், பார்வை, சேர்க்கை மற்றும் தசையைப் பொறுத்து தனிப்பட்ட பலன்கள் மாறுபடும்.</p>`
+    }
+  ];
+
+  const selected = pages[index];
+  if (!selected) return;
+
+  document.getElementById('spiritualDetailPage')?.remove();
+
+  const page = document.createElement('section');
+  page.id = 'spiritualDetailPage';
+  page.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow-y:auto;background:#fffdf5;color:#173522;padding:20px';
+
+  page.innerHTML = `
+    <h2 style="color:#173522">${selected.title}</h2>
+    <div style="margin-top:20px;padding:20px;background:#103d2b;color:white;border:1px solid #d8b65e;border-radius:14px;line-height:1.8">
+      <div style="font-size:38px;text-align:center">🪔</div>
+      ${selected.content}
+    </div>
+    <button id="spiritualHomeButton" style="width:100%;padding:14px;margin-top:20px;background:#d8b65e;color:#173522;border:0;border-radius:10px;font-weight:bold">
+      ← முகப்புக்குத் திரும்பு
+    </button>
+  `;
+
+  document.body.appendChild(page);
+
+  if (index === 4) {
+    const monthInput = page.querySelector('#tithiMonth');
+    const searchButton = page.querySelector('#tithiSearchButton');
+    const results = page.querySelector('#tithiResults');
+
+    const now = new Date();
+    monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+    searchButton.addEventListener('click', () => {
+      const [year, month] = monthInput.value.split('-').map(Number);
+      if (!year || !month || !d.latitude || !d.longitude) {
+        results.innerHTML = '<p>இடம் அல்லது மாதத் தகவல் கிடைக்கவில்லை.</p>';
+        return;
+      }
+
+      const observer = new Observer(d.latitude, d.longitude, 6);
+      const targets = {
+        7: 'வளர்பிறை அஷ்டமி',
+        22: 'தேய்பிறை அஷ்டமி',
+        8: 'வளர்பிறை நவமி',
+        23: 'தேய்பிறை நவமி',
+        9: 'வளர்பிறை தசமி',
+        24: 'தேய்பிறை தசமி'
+      };
+
+      const found = new Map();
+      const daysInMonth = new Date(year, month, 0).getDate();
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(year, month - 1, day, 12, 0, 0);
+        const p = getPanchangam(date, observer, { timezoneOffset: 330 });
+
+        for (const t of p.tithis || []) {
+          if (targets[t.index]) {
+            const start = new Date(t.startTime);
+            const end = new Date(t.endTime);
+            const key = `${t.index}-${start.getTime()}`;
+
+            if (!found.has(key)) {
+              found.set(key, {
+                name: targets[t.index],
+                start,
+                end
+              });
+            }
+          }
+        }
+      }
+
+      const list = [...found.values()].sort((a, b) => a.start - b.start);
+
+      const dateTime = date => date.toLocaleString('ta-IN', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true
+      });
+
+      results.innerHTML = `
+        <h3>📅 ${monthInput.value} திதி விவரங்கள்</h3>
+        ${list.length ? `
+          <div style="display:grid;grid-template-columns:1fr;gap:12px">
+            ${list.map(t => `
+              <div style="padding:14px;border:1px solid #d8b65e;border-radius:12px;background:#174a37;min-width:0">
+                <div style="color:#f5d77a;font-size:18px;font-weight:bold;margin-bottom:10px">${t.name}</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <div>
+                    <div style="color:#d8b65e;font-size:13px">தொடக்கம்</div>
+                    <div style="font-size:15px;overflow-wrap:anywhere">${dateTime(t.start)}</div>
+                  </div>
+                  <div>
+                    <div style="color:#d8b65e;font-size:13px">முடிவு</div>
+                    <div style="font-size:15px;overflow-wrap:anywhere">${dateTime(t.end)}</div>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        ` : '<p>இந்த மாதத்தில் தேவையான திதிகள் கிடைக்கவில்லை.</p>'}
+        <p style="font-size:12px">குறிப்பு: திதி நேரங்கள் உள்ளூர் நேரப்படி காட்டப்படும்.</p>
+      `;
+    });
+  }
+
+
+  if (index === 6) {
+    const calculateButton = page.querySelector('#vastuCalculate');
+    const results = page.querySelector('#vastuResults');
+
+    calculateButton.addEventListener('click', () => {
+      const type = page.querySelector('#vastuType').value;
+      const direction = page.querySelector('#vastuDirection').value;
+      const length = Number(page.querySelector('#vastuLength').value);
+      const width = Number(page.querySelector('#vastuWidth').value);
+
+      if (!Number.isFinite(length) || !Number.isFinite(width) || length <= 0 || width <= 0) {
+        results.innerHTML = '<p style="color:#ffd27a">சரியான நீளம் மற்றும் அகலத்தை அடியில் உள்ளிடுங்கள்.</p>';
+        return;
+      }
+
+      const area = length * width;
+      const advice = {
+        'கிழக்கு': 'கிழக்கு நோக்கிய மனைக்கு போதிய வெளிச்சம் மற்றும் காற்றோட்டம் கிடைப்பதை உறுதி செய்யுங்கள்.',
+        'மேற்கு': 'மேற்கு நோக்கிய மனைக்கு வெப்பத்தைக் குறைக்கும் நிழல் மற்றும் காற்றோட்டத்தைத் திட்டமிடுங்கள்.',
+        'வடக்கு': 'வடக்கு நோக்கிய மனைக்கு இயற்கை வெளிச்சம் மற்றும் வசதியான நுழைவுப் பாதையைத் திட்டமிடுங்கள்.',
+        'தெற்கு': 'தெற்கு நோக்கிய மனைக்கு வெயில் தாக்கத்தைக் குறைக்கும் நிழல் மற்றும் காற்றோட்டத்தைத் திட்டமிடுங்கள்.',
+        'வடகிழக்கு': 'வடகிழக்கு திசையை பாரம்பரிய வாஸ்துவில் திறந்த மற்றும் வெளிச்சமான பகுதியாகக் கருதுகின்றனர்.',
+        'தென்கிழக்கு': 'தென்கிழக்கு திசையை பாரம்பரிய வாஸ்துவில் சமையலறையுடன் தொடர்புபடுத்துகின்றனர்.',
+        'தென்மேற்கு': 'தென்மேற்கு திசையை பாரம்பரிய வாஸ்துவில் படுக்கையறையுடன் தொடர்புபடுத்துகின்றனர்.',
+        'வடமேற்கு': 'வடமேற்கு திசையை பாரம்பரிய வாஸ்துவில் விருந்தினர் அறை போன்ற பயன்பாடுகளுடன் தொடர்புபடுத்துகின்றனர்.'
+      };
+
+      results.innerHTML = `
+        <div style="padding:16px;border:1px solid #d8b65e;border-radius:12px;background:#174a37;color:white;line-height:1.8">
+          <h3 style="color:#f5d77a">🏠 மனை விவரங்கள்</h3>
+          <p>கட்டிட வகை: ${type}</p>
+          <p>மனை திசை: ${direction}</p>
+          <p>நீளம்: ${length} அடி</p>
+          <p>அகலம்: ${width} அடி</p>
+          <h3 style="color:#f5d77a">மொத்த மனைப் பரப்பளவு</h3>
+          <p style="font-size:24px;font-weight:bold">${area.toLocaleString('ta-IN')} சதுர அடி</p>
+          <h3 style="color:#f5d77a">பாரம்பரிய வாஸ்து குறிப்பு</h3>
+          <p>${advice[direction]}</p>
+          <p style="font-size:12px">இது பொதுவான பாரம்பரிய வழிகாட்டுதல் மட்டுமே; வாஸ்து சாஸ்திரத்தில் மரபுக்கு ஏற்ப கருத்துகள் மாறுபடலாம்.</p>
+        </div>
+      `;
+    });
+  }
+
+
+  if (index === 5) {
+    const yearSelect = page.querySelector('#vastuYear');
+    const daysResults = page.querySelector('#vastuDaysResults');
+
+    const vastuDays = {
+      2026: [
+        ['26 ஜனவரி', 'தை 12', 'திங்கள்', '10:41 – 11:17'],
+        ['6 மார்ச்', 'மாசி 22', 'வெள்ளி', '10:32 – 11:08'],
+        ['23 ஏப்ரல்', 'சித்திரை 10', 'வியாழன்', '08:54 – 09:30'],
+        ['4 ஜூன்', 'வைகாசி 21', 'வியாழன்', '09:58 – 10:34'],
+        ['27 ஜூலை', 'ஆடி 11', 'திங்கள்', '07:44 – 08:20'],
+        ['23 ஆகஸ்ட்', 'ஆவணி 6', 'ஞாயிறு', '07:23 – 07:59'],
+        ['28 அக்டோபர்', 'ஐப்பசி 11', 'புதன்', '07:44 – 08:20'],
+        ['24 நவம்பர்', 'கார்த்திகை 8', 'செவ்வாய்', '11:29 – 12:05']
+      ],
+      2027: [
+        ['26 ஜனவரி', 'தை 12', 'செவ்வாய்', '10:41 – 11:17'],
+        ['6 மார்ச்', 'மாசி 22', 'சனி', '10:32 – 11:08'],
+        ['23 ஏப்ரல்', 'சித்திரை 10', 'வெள்ளி', '08:54 – 09:30'],
+        ['4 ஜூன்', 'வைகாசி 21', 'வெள்ளி', '09:58 – 10:34'],
+        ['27 ஜூலை', 'ஆடி 11', 'செவ்வாய்', '07:44 – 08:20'],
+        ['23 ஆகஸ்ட்', 'ஆவணி 6', 'திங்கள்', '07:23 – 07:59'],
+        ['28 அக்டோபர்', 'ஐப்பசி 11', 'வியாழன்', '07:44 – 08:20'],
+        ['24 நவம்பர்', 'கார்த்திகை 8', 'புதன்', '11:29 – 12:05']
+      ]
+    };
+
+    const renderVastuDays = () => {
+      const days = vastuDays[yearSelect.value] || [];
+      daysResults.innerHTML = `
+        <div style="display:grid;grid-template-columns:1fr;gap:10px">
+          ${days.map((day, i) => `
+            <div style="padding:13px;border:1px solid #d8b65e;border-radius:12px;background:#174a37;color:white;line-height:1.8">
+              <div style="font-weight:bold;color:#f5d77a;font-size:17px">${i + 1}. ${day[0]} ${yearSelect.value}</div>
+              <div>தமிழ் தேதி: ${day[1]}</div>
+              <div>கிழமை: ${day[2]}</div>
+              <div style="font-weight:bold;color:#f5d77a">வாஸ்து நேரம்: ${day[3]}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    };
+
+    yearSelect.addEventListener('change', renderVastuDays);
+    renderVastuDays();
+  }
+
+
+  if (index === 8) {
+    const birthInput = page.querySelector('#numBirthDate');
+    const nameInput = page.querySelector('#numName');
+    const methodInput = page.querySelector('#numMethod');
+    const calculateButton = page.querySelector('#numCalculate');
+    const results = page.querySelector('#numResults');
+
+    const reduceNumber = (n, keepMaster = true) => {
+      while (n > 9) {
+        if (keepMaster && [11, 22, 33].includes(n)) return n;
+        n = String(n).split('').reduce((sum, digit) => sum + Number(digit), 0);
+      }
+      return n;
+    };
+
+    const meanings = {
+      1: 'தலைமை, தன்னம்பிக்கை, சுயமுயற்சி',
+      2: 'ஒத்துழைப்பு, பொறுமை, உணர்வுப்பூர்வம்',
+      3: 'படைப்பாற்றல், பேச்சுத்திறன், மகிழ்ச்சி',
+      4: 'ஒழுக்கம், திட்டமிடல், உழைப்பு',
+      5: 'மாற்றம், பயணம், தொடர்புத்திறன்',
+      6: 'குடும்பம், அன்பு, பொறுப்பு',
+      7: 'ஆராய்ச்சி, ஆன்மிகம், சிந்தனை',
+      8: 'நிர்வாகம், இலக்கு, முயற்சி',
+      9: 'கருணை, சேவை, தைரியம்',
+      11: 'உள்ளுணர்வு, ஊக்கம், ஆன்மிகச் சிந்தனை',
+      22: 'பெரிய திட்டங்கள், கட்டமைப்பு, செயல்திறன்',
+      33: 'அன்பு, வழிகாட்டுதல், சேவை'
+    };
+
+    const tables = {
+      chaldean: {
+        A:1,I:1,J:1,Q:1,Y:1,
+        B:2,K:2,R:2,
+        C:3,G:3,L:3,S:3,
+        D:4,M:4,T:4,
+        E:5,H:5,N:5,X:5,
+        U:6,V:6,W:6,
+        O:7,Z:7,
+        F:8,P:8
+      },
+      pythagorean: {
+        A:1,J:1,S:1,
+        B:2,K:2,T:2,
+        C:3,L:3,U:3,
+        D:4,M:4,V:4,
+        E:5,N:5,W:5,
+        F:6,O:6,X:6,
+        G:7,P:7,Y:7,
+        H:8,Q:8,Z:8,
+        I:9,R:9
+      }
+    };
+
+    calculateButton.addEventListener('click', () => {
+      const birth = birthInput.value;
+      const name = nameInput.value.trim().toUpperCase();
+      const method = methodInput.value;
+
+      if (!birth) {
+        results.innerHTML = '<p>தயவுசெய்து பிறந்த தேதியைத் தேர்வு செய்யவும்.</p>';
+        return;
+      }
+
+      const date = new Date(birth + 'T12:00:00');
+      if (Number.isNaN(date.getTime()) || date > new Date()) {
+        results.innerHTML = '<p>சரியான பிறந்த தேதியை உள்ளிடவும்.</p>';
+        return;
+      }
+
+      if (!name || !/^[A-Z ]+$/.test(name)) {
+        results.innerHTML = '<p>பெயரை ஆங்கில எழுத்துக்களில் மட்டும் உள்ளிடவும்.</p>';
+        return;
+      }
+
+      const birthNumber = reduceNumber(date.getDate(), false);
+      const destinySum = birth.replace(/-/g, '').split('').reduce(
+        (sum, digit) => sum + Number(digit), 0
+      );
+      const destinyNumber = reduceNumber(destinySum);
+
+      const letterTable = tables[method];
+      const letters = name.replace(/[^A-Z]/g, '').split('');
+      const nameTotal = letters.reduce((sum, letter) => sum + (letterTable[letter] || 0), 0);
+      const nameNumber = reduceNumber(nameTotal);
+
+      const methodName = method === 'chaldean' ? 'Chaldean' : 'Pythagorean';
+      const luckyNumbers = [...new Set([birthNumber, destinyNumber, nameNumber])];
+
+      const card = (title, number, description) => `
+        <div style="padding:14px;margin:10px 0;border:1px solid #d8b65e;border-radius:12px;background:#174a37;color:white">
+          <div style="color:#f5d77a;font-weight:bold">${title}</div>
+          <div style="font-size:30px;font-weight:bold">${number}</div>
+          <div>${description}</div>
+        </div>`;
+
+      results.innerHTML = `
+        <h3 style="color:#f5d77a">✨ உங்கள் எண் கணித முடிவுகள்</h3>
+        ${card('பிறந்த எண்', birthNumber, meanings[birthNumber])}
+        ${card('விதி எண்', destinyNumber, meanings[destinyNumber])}
+        ${card('பெயர் எண் — ' + methodName, nameNumber, meanings[nameNumber])}
+        <div style="padding:14px;margin-top:12px;border:1px solid #d8b65e;border-radius:12px">
+          <h3 style="color:#f5d77a">🍀 உங்கள் எண்கள்</h3>
+          <p style="font-size:22px;font-weight:bold">${luckyNumbers.join(' • ')}</p>
+          <p>பெயர் எண் மொத்தம்: ${nameTotal}</p>
+        </div>
+        <p style="font-size:12px;margin-top:12px">இவை பாரம்பரிய எண் கணித முறைகளின் அடிப்படையிலான நம்பிக்கை சார்ந்த விளக்கங்கள் மட்டுமே.</p>
+      `;
+    });
+  }
+
+
+  if (index === 9) {
+    const monthInput = page.querySelector('#panchakaMonth');
+    const searchButton = page.querySelector('#panchakaSearch');
+    const results = page.querySelector('#panchakaResults');
+
+    const now = new Date();
+    monthInput.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+
+    searchButton.addEventListener('click', () => {
+      const [year, month] = monthInput.value.split('-').map(Number);
+
+      if (!year || !month || !Number.isFinite(d.latitude) || !Number.isFinite(d.longitude)) {
+        results.innerHTML = '<p>சரியான மாதம் அல்லது இட விவரம் கிடைக்கவில்லை.</p>';
+        return;
+      }
+
+      const observer = new Observer(d.latitude, d.longitude, 6);
+      const targetNames = [
+        'Dhanishta',
+        'Shatabhisha',
+        'PurvaBhadrapada',
+        'UttaraBhadrapada',
+        'Revati'
+      ];
+
+      const found = new Map();
+      const daysInMonth = new Date(year, month, 0).getDate();
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const date = new Date(year, month - 1, day, 12, 0, 0);
+        const panchangam = getPanchangam(date, observer, { timezoneOffset: 330 });
+
+        for (const item of panchangam.nakshatras || []) {
+          if (!targetNames.includes(item.name)) continue;
+
+          const start = new Date(item.startTime);
+          const end = new Date(item.endTime);
+          const key = `${item.name}-${start.getTime()}`;
+
+          if (!found.has(key)) {
+            found.set(key, { name: item.name, start, end });
+          }
+        }
+      }
+
+      const entries = [...found.values()].sort((a, b) => a.start - b.start);
+
+      const formatDateTime = date => date.toLocaleString('ta-IN', {
+        day: '2-digit',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+        timeZone: 'Asia/Kolkata'
+      });
+
+      if (!entries.length) {
+        results.innerHTML = '<p>இந்த மாதத்திற்கான நட்சத்திரத் தகவல் கிடைக்கவில்லை.</p>';
+        return;
+      }
+
+      results.innerHTML = `
+        <h3 style="color:#f5d77a">🌙 ${year} - ${String(month).padStart(2, '0')} மாத நட்சத்திரக் காலங்கள்</h3>
+        ${entries.map(item => `
+          <div style="padding:14px;margin:10px 0;border:1px solid #d8b65e;border-radius:12px;background:#174a37;color:white;line-height:1.8">
+            <h3 style="color:#f5d77a">${tamilNakshatra[item.name] || item.name}</h3>
+            <p>தொடக்கம்: ${formatDateTime(item.start)}</p>
+            <p>முடிவு: ${formatDateTime(item.end)}</p>
+          </div>
+        `).join('')}
+        <p style="font-size:12px">குறிப்பு: பஞ்சாங்கக் கணக்கீட்டின் அடிப்படையிலான நட்சத்திர நேரங்கள். உள்ளூர் மரபு மற்றும் சடங்கு முடிவுகளுக்கு பஞ்சாங்கத்தைச் சரிபார்க்கவும்.</p>
+      `;
+    });
+  }
+
+  page.querySelector('#spiritualHomeButton').addEventListener('click', () => page.remove());
 });

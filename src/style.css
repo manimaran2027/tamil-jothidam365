@@ -476,3 +476,107 @@ main {
   padding-top: 0;
 }
 
+
+/* Premium Panchangam and Daily Timings Headers */
+.section-heading{
+  display:flex;
+  align-items:center;
+  gap:11px;
+  padding:13px 16px;
+  margin:27px 0 15px;
+  border:1px solid #d8b65e;
+  border-left:5px solid #e8c66b;
+  border-radius:13px;
+  color:#fff4cf;
+  font-size:17px;
+  font-weight:800;
+  letter-spacing:.2px;
+  box-shadow:0 5px 14px #103d2b20,inset 0 1px 0 #ffffff30;
+}
+.panchang-heading{
+  background:linear-gradient(110deg,#0c3022,#176344 68%,#9b7834);
+}
+.timing-heading{
+  background:linear-gradient(110deg,#123b2b,#247653 65%,#806329);
+}
+
+.spiritual-heading{
+  background:linear-gradient(110deg,#102d22,#176344 62%,#b18a3d);
+}
+
+.rasi-heading{
+  background:linear-gradient(110deg,#102d22,#176344 62%,#b18a3d);
+}
+
+.rasi-icon{
+  display:block;
+  width:100%;
+  max-width:115px;
+  height:105px;
+  object-fit:contain;
+  margin:0 auto 8px;
+  filter:drop-shadow(0 4px 5px #17463230);
+}
+.rasi{text-align:center;}
+
+.rasi small{
+  color:#174632;
+  font-weight:800;
+  font-size:13px;
+}
+
+/* Royal 3D Home Header */
+header{
+  background:linear-gradient(135deg,rgba(5,35,23,.94),rgba(20,83,55,.82),rgba(139,101,38,.72));
+  border-bottom:1px solid #f1d58a;
+  box-shadow:0 7px 20px #071d14aa,inset 0 1px 0 #fff5c455;
+  backdrop-filter:blur(8px);
+}
+.brand-name{
+  text-shadow:0 2px 0 #80551b,0 4px 0 #553812,0 6px 10px #000b;
+}
+.brand-lamp{
+  filter:drop-shadow(0 3px 2px #000) drop-shadow(0 0 7px #e8c66e);
+}
+
+/* Lakshmi Hero - Preserve Image and Face Position */
+.hero{
+  background-position:center 22%;
+  border:2px solid #e5c36b;
+  border-radius:23px;
+  box-shadow:0 10px 24px #09271955,inset 0 1px 0 #fff8d477,inset 0 -5px 12px #071d1466;
+  overflow:hidden;
+}
+.hero p,.hero h1,.hero div{
+  text-shadow:0 2px 4px #000,0 0 9px #0008;
+}
+.hero h1{
+  color:#ffe8a0;
+  font-weight:900;
+  text-shadow:0 2px 0 #815a20,0 4px 8px #000;
+}
+
+/* Raised 3D Gold-Green Buttons */
+#gpsButton,#prevDate,#nextDate{
+  background:linear-gradient(145deg,#fff1bd 0%,#e5bd61 48%,#b8872e 100%);
+  color:#173c29;
+  border:1px solid #fff0b0;
+  border-bottom:4px solid #88601f;
+  border-radius:13px;
+  padding:11px 14px;
+  font-family:inherit;
+  font-size:13px;
+  font-weight:900;
+  box-shadow:0 5px 10px #0006,inset 0 1px 2px #fff9d9;
+  text-shadow:0 1px 0 #fff5d0;
+  transition:transform .15s ease,box-shadow .15s ease;
+}
+#gpsButton:active,#prevDate:active,#nextDate:active{
+  transform:translateY(3px);
+  border-bottom-width:1px;
+  box-shadow:0 2px 5px #0005,inset 0 2px 4px #80551b55;
+}
+#datePicker{
+  border:2px solid #e5c36b;
+  box-shadow:0 5px 10px #0004,inset 0 2px 4px #b28b4233;
+}
