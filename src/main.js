@@ -543,10 +543,10 @@ ${name}
             <h3>${gowriGoodTimes.join('<br>')}</h3>
           </article>
         </section>
-        <h2>🌙 12 ராசிகளுக்கான சந்திராஷ்டமம்</h2>
+        <h2 class="section-heading chandrashtamam-heading">🌙 12 ராசிகளுக்கான சந்திராஷ்டமம்</h2>
         <article>
-          <small>தற்போதைய சந்திர ராசி: ${tamilRashi[p.moonRashi.index]}</small>
-          <h3>சந்திராஷ்டமம் உள்ள ராசி: ${tamilRashi[(p.moonRashi.index + 5) % 12]}</h3>
+          <small>தற்போதைய சந்திர ராசி: <span class="current-moon-rasi">${tamilRashi[p.moonRashi.index]}</span></small>
+          <h3>சந்திராஷ்டமம் உள்ள ராசி: <span class="chandrashtamam-rasi">${tamilRashi[(p.moonRashi.index + 5) % 12]}</span></h3>
         </article>
 
         <h2>🔔 பண்டிகை நினைவூட்டல்கள்</h2>
@@ -577,7 +577,7 @@ ${name}
               <p>இன்றைக்கு இந்த நாளுக்கான தனிப்பட்ட பண்டிகைத் தகவல் இல்லை.</p>
             </article>`}
         </section>
-        <h2>🙏 இன்றைய வழிபாடு</h2>
+        <h2 class="section-heading worship-heading">🙏 இன்றைய வழிபாடு</h2>
         <section class="grid">
           <article class="panchang-card" style="grid-column:1/-1;text-align:center;background:linear-gradient(135deg,#103d2b,#1d6848);color:white;">
             <div class="panchang-icon">🪔</div>
@@ -597,14 +597,14 @@ ${name}
       
 
 <section id="astrologyServices" style="margin:20px 0;padding:18px;background:#fffdf5;color:#173522;border-radius:18px;border:1px solid #d8b65e">
-<h2 style="margin-bottom:18px">🔱 ஜோதிட சேவைகள்</h2>
+<h2 class="section-heading astrology-heading">🔱 ஜோதிட சேவைகள்</h2>
 <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px">
 <button data-open-page="kundliPage" style="background:#263d75;color:white;border:0;border-radius:14px;padding:20px 8px;font-size:17px;font-weight:bold">
-<div style="font-size:42px;margin-bottom:8px">🔱</div>ஜாதகம்
+<img src="/assets/jothida-icons/jathagam-3d.png" alt="ஜாதகம்" class="jothida-3d-icon">
 
 </button>
 <button data-open-page="marriagePage" style="background:#a52d55;color:white;border:0;border-radius:14px;padding:20px 8px;font-size:17px;font-weight:bold">
-<div style="font-size:42px;margin-bottom:8px">💞</div>திருமணப் பொருத்தம்
+<img src="/assets/jothida-icons/thirumana-porutham-3d.png" alt="திருமணப் பொருத்தம்" class="jothida-3d-icon">
 
 </button>
 </div>
@@ -1054,16 +1054,26 @@ document.addEventListener('click', function(e) {
     {
       title: 'இன்றைய பஞ்சாங்கம்',
       content: `
-        <h3>📅 இன்றைய பஞ்சாங்க விவரங்கள்</h3>
-        <p>தேதி: ${d.date || 'தகவல் இல்லை'}</p>
-        <p>தமிழ் மாதம்: ${d.tamilMonth || '-'} ${d.tamilDate || ''}</p>
-        <p>திதி: ${d.tithiDisplay || d.tithi || '-'}</p>
-        <p>பிறை: ${d.paksha || '-'}</p>
-        <p>நட்சத்திரம்: ${d.nakshatraDisplay || d.nakshatra || '-'}</p>
-        <p>யோகம்: ${d.yogaDisplay || d.yoga || '-'}</p>
-        <p>கரணம்: ${d.karanaDisplay || d.karana || '-'}</p>
-        <p>சந்திர ராசி: ${d.moonRasi || '-'}</p>
-        <p>சூரிய ராசி: ${d.sunRasi || '-'}</p>`
+        <h3 class="panchang-detail-title">📅 இன்றைய பஞ்சாங்க விவரங்கள்</h3>
+        <div class="panchang-detail-grid">
+          ${[
+            ['📅','தேதி',d.date || 'தகவல் இல்லை'],
+            ['🌙','தமிழ் மாதம்',`${d.tamilMonth || '-'} ${d.tamilDate || ''}`],
+            ['🪔','திதி',d.tithiDisplay || d.tithi || '-'],
+            ['🌗','பிறை',d.paksha || '-'],
+            ['⭐','நட்சத்திரம்',d.nakshatraDisplay || d.nakshatra || '-'],
+            ['✨','யோகம்',d.yogaDisplay || d.yoga || '-'],
+            ['🔱','கரணம்',d.karanaDisplay || d.karana || '-'],
+            ['🌙','சந்திர ராசி',d.moonRasi || '-'],
+            ['☀️','சூரிய ராசி',d.sunRasi || '-']
+          ].map(([icon,label,value]) => `
+            <article class="panchang-detail-card">
+              <span class="panchang-detail-icon">${icon}</span>
+              <span class="panchang-detail-label">${label}</span>
+              <strong class="panchang-detail-value">${value}</strong>
+            </article>
+          `).join('')}
+        </div>`
     },
     {
       title: 'ராகு, குளிகை, எமகண்டம்',
@@ -1181,11 +1191,25 @@ document.addEventListener('click', function(e) {
     {
       title: 'பஞ்ச பட்சி சாஸ்திரம் / கணக்கீடு',
       content: `
-        <h3>🐦 பஞ்சபட்சி சாஸ்திரம்</h3>
-        <p>பஞ்சபட்சி என்பது ஐந்து பறவைகளை அடிப்படையாகக் கொண்ட பாரம்பரிய தமிழ் ஜோதிட முறை.</p>
-        <p>ஐந்து பறவைகள்: வல்லூறு, ஆந்தை, காகம், கோழி, மயில்.</p>
-        <p>பிறந்த நட்சத்திரம் மற்றும் நேரத்தை அடிப்படையாகக் கொண்டு பாரம்பரிய கணக்கீடுகள் செய்யப்படுகின்றன.</p>
-        <p>இது தற்போது விளக்கப் பகுதி மட்டுமே; கணக்கீடு பின்னர் சேர்க்கப்படும்.</p>`
+        <h3>🐦 அகத்தியர் / போகர் பஞ்ச பட்சி கணிப்பான்</h3>
+        <label style="display:block;margin:14px 0 6px">கணக்கிடும் முறை</label>
+        <select id="pakshiMethod" style="width:100%;padding:12px;border-radius:8px">
+          <option value="agastya">அகத்தியர் முறை</option>
+          <option value="bogar">போகர் முறை</option>
+        </select>
+        <label style="display:block;margin:14px 0 6px">பிறந்த நட்சத்திரம்</label>
+        <select id="pakshiNakshatra" style="width:100%;padding:12px;border-radius:8px">
+          ${Object.entries(tamilNakshatra).map(([key,value]) => `<option value="${key}">${value}</option>`).join('')}
+        </select>
+        <label style="display:block;margin:14px 0 6px">பிறந்த பிறை (போகர் முறைக்கு)</label>
+        <select id="pakshiBirthPhase" style="width:100%;padding:12px;border-radius:8px">
+          <option value="waxing">வளர்பிறை</option>
+          <option value="waning">தேய்பிறை</option>
+        </select>
+        <p>அகத்தியர் முறையில் நட்சத்திரமும், போகர் முறையில் நட்சத்திரம் மற்றும் பிறையும் பயன்படுத்தப்படும்.</p>
+        <button id="pakshiCalculate" style="width:100%;padding:14px;margin-top:18px;background:#d8b65e;color:#173522;border:0;border-radius:10px;font-weight:bold">என் பிறப்புப் பட்சியைக் கணக்கிடு</button>
+        <div id="pakshiResults" style="margin-top:18px"></div>
+        <p style="font-size:12px">குறிப்பு: இது பாரம்பரிய பஞ்ச பட்சி நட்சத்திரப் பிரிப்பு அடிப்படையிலான கணிப்பு. மரபுகளுக்கு ஏற்ப அட்டவணைகள் மாறுபடலாம்.</p>`
     },
 
     {
@@ -1328,6 +1352,57 @@ document.addEventListener('click', function(e) {
   `;
 
   document.body.appendChild(page);
+
+  if (index === 7) {
+    const starSelect = page.querySelector('#pakshiNakshatra');
+    const methodSelect = page.querySelector('#pakshiMethod');
+    const phaseSelect = page.querySelector('#pakshiBirthPhase');
+    const calculateButton = page.querySelector('#pakshiCalculate');
+    const results = page.querySelector('#pakshiResults');
+
+    const stars = Object.keys(tamilNakshatra);
+    const birdGroups = [
+      'வல்லூறு', 'வல்லூறு', 'வல்லூறு', 'வல்லூறு', 'வல்லூறு',
+      'ஆந்தை', 'ஆந்தை', 'ஆந்தை', 'ஆந்தை', 'ஆந்தை', 'ஆந்தை',
+      'காகம்', 'காகம்', 'காகம்', 'காகம்', 'காகம்',
+      'கோழி', 'கோழி', 'கோழி', 'கோழி', 'கோழி',
+      'மயில்', 'மயில்', 'மயில்', 'மயில்', 'மயில்', 'மயில்'
+    ];
+
+    const reverseBirdGroups = [
+      'மயில்', 'மயில்', 'மயில்', 'மயில்', 'மயில்',
+      'கோழி', 'கோழி', 'கோழி', 'கோழி', 'கோழி', 'கோழி',
+      'காகம்', 'காகம்', 'காகம்', 'காகம்', 'காகம்',
+      'ஆந்தை', 'ஆந்தை', 'ஆந்தை', 'ஆந்தை', 'ஆந்தை',
+      'வல்லூறு', 'வல்லூறு', 'வல்லூறு', 'வல்லூறு', 'வல்லூறு', 'வல்லூறு'
+    ];
+
+    calculateButton.addEventListener('click', () => {
+      const starIndex = stars.indexOf(starSelect.value);
+      if (starIndex < 0) {
+        results.innerHTML = '<p>நட்சத்திரத்தைத் தேர்வு செய்யுங்கள்.</p>';
+        return;
+      }
+
+      const method = methodSelect.value;
+      const phase = phaseSelect.value;
+      const bird = method === 'agastya'
+        ? birdGroups[starIndex]
+        : (phase === 'waning' ? reverseBirdGroups : birdGroups)[starIndex];
+
+      const methodName = method === 'agastya' ? 'அகத்தியர் முறை' : 'போகர் முறை';
+      const phaseName = phase === 'waning' ? 'தேய்பிறை' : 'வளர்பிறை';
+
+      results.innerHTML = `
+        <h3 style="color:#f5d77a">🐦 உங்கள் பிறப்புப் பட்சி</h3>
+        <p style="font-size:24px;font-weight:900;color:#ffe19a">${bird}</p>
+        <p>கணக்கிடும் முறை: ${methodName}</p>
+        <p>பிறந்த நட்சத்திரம்: ${tamilNakshatra[starSelect.value]}</p>
+        ${method === 'bogar' ? `<p>பிறந்த பிறை: ${phaseName}</p>` : ''}
+        <p style="font-size:12px">பாரம்பரிய நூல் மரபுகளின் அடிப்படையிலான வழிகாட்டுக் கணிப்பு. மரபுகளுக்கு ஏற்ப வேறுபாடுகள் இருக்கலாம்.</p>
+      `;
+    });
+  }
 
   if (index === 4) {
     const monthInput = page.querySelector('#tithiMonth');

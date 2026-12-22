@@ -580,3 +580,401 @@ header{
   border:2px solid #e5c36b;
   box-shadow:0 5px 10px #0004,inset 0 2px 4px #b28b4233;
 }
+
+/* Royal 3D Panchangam Detail Cards */
+.panchang-detail-title{
+  text-align:center;
+  color:#f5d77a;
+  font-size:21px;
+  font-weight:900;
+  padding:16px 10px;
+  margin:12px 0 18px;
+  border:1px solid #d8b65e;
+  border-radius:16px;
+  background:linear-gradient(145deg,#092b1d,#176344,#0b3021);
+  text-shadow:0 2px 0 #76501c,0 4px 8px #000;
+  box-shadow:0 7px 16px #0006,inset 0 1px 0 #fff5b5;
+}
+.panchang-detail-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  padding:5px 0 15px;
+}
+.panchang-detail-card{
+  min-height:115px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:14px 8px;
+  text-align:center;
+  border:1px solid #d9b85f;
+  border-bottom:4px solid #8d6827;
+  border-radius:17px;
+  background:linear-gradient(145deg,#164c35,#092b1d 75%);
+  box-shadow:0 7px 13px #0005,inset 0 1px 0 #ffffff35,inset 0 -4px 8px #0004;
+}
+.panchang-detail-icon{
+  font-size:25px;
+  filter:drop-shadow(0 3px 3px #0008);
+}
+.panchang-detail-label{
+  color:#e9c96e;
+  font-size:14px;
+  font-weight:800;
+}
+.panchang-detail-value{
+  color:#fff8df;
+  font-size:16px;
+  font-weight:900;
+  line-height:1.5;
+  text-shadow:0 2px 4px #0009;
+  overflow-wrap:anywhere;
+}
+
+/* Royal Panchangam - Colourful Line Layout */
+.panchang-detail-grid{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  padding:5px 0 15px;
+}
+.panchang-detail-card{
+  min-height:unset;
+  display:grid;
+  grid-template-columns:38px 1fr 1.4fr;
+  align-items:center;
+  gap:10px;
+  padding:15px 12px;
+  text-align:left;
+  border:0;
+  border-bottom:1px solid #d8b65e;
+  border-radius:0;
+  background:linear-gradient(90deg,#123e2c,#1c6345,#123e2c);
+  box-shadow:inset 0 1px 0 #ffffff18;
+}
+.panchang-detail-card:nth-child(even){
+  background:linear-gradient(90deg,#17334a,#24536b,#17334a);
+}
+.panchang-detail-icon{
+  font-size:23px;
+}
+.panchang-detail-label{
+  color:#f4d477;
+  font-size:14px;
+  font-weight:900;
+}
+.panchang-detail-value{
+  color:#fff8df;
+  font-size:15px;
+  font-weight:900;
+  text-align:right;
+}
+
+/* Universal Royal 3D Spiritual Pages */
+#spiritualDetailPage{
+  background:radial-gradient(ellipse at top,#1b6245 0%,#092719 65%,#061b12 100%) !important;
+  color:#fff5d8 !important;
+  padding:18px !important;
+}
+#spiritualDetailPage > h2{
+  color:#ffe19a !important;
+  text-align:center;
+  font-size:23px;
+  font-weight:900;
+  padding:17px 10px;
+  border-bottom:2px solid #d8b65e;
+  text-shadow:0 2px 0 #80551b,0 4px 8px #000;
+}
+#spiritualDetailPage > div{
+  background:transparent !important;
+  border:0 !important;
+  border-radius:0 !important;
+  padding:10px 0 !important;
+  box-shadow:none !important;
+  line-height:2 !important;
+}
+#spiritualDetailPage h3{
+  color:#f5d77a !important;
+  font-size:19px;
+  font-weight:900;
+  text-shadow:0 2px 5px #0008;
+  padding:12px 8px;
+  border-bottom:1px solid #d8b65e;
+}
+#spiritualDetailPage p{
+  color:#fff6df !important;
+  font-size:15px;
+  font-weight:700;
+  line-height:1.9;
+  margin:0 !important;
+  padding:12px 10px;
+  border-bottom:1px solid #c9a94e99;
+  background:linear-gradient(90deg,#174b35,#245b43,#123b2a) !important;
+}
+#spiritualDetailPage p:nth-of-type(even){
+  background:linear-gradient(90deg,#193c50,#24566b,#173849) !important;
+}
+#spiritualDetailPage details{
+  background:linear-gradient(90deg,#174b35,#245b43,#123b2a) !important;
+  border:0 !important;
+  border-bottom:1px solid #d8b65e !important;
+  border-radius:0 !important;
+  padding:13px 10px !important;
+  box-shadow:inset 0 1px 0 #ffffff20 !important;
+}
+#spiritualDetailPage summary{
+  color:#f5d77a !important;
+  font-size:15px;
+  font-weight:900 !important;
+  line-height:1.8;
+}
+#spiritualDetailPage details p{
+  background:transparent !important;
+  color:#fff5dc !important;
+  padding:12px 5px !important;
+}
+#spiritualDetailPage label{
+  color:#f5d77a !important;
+  font-weight:900;
+}
+#spiritualDetailPage input,
+#spiritualDetailPage select{
+  background:#123c2b !important;
+  color:#fff5dc !important;
+  border:1px solid #d8b65e !important;
+  font-size:15px;
+  padding:12px !important;
+  border-radius:8px;
+}
+#spiritualHomeButton{
+  background:linear-gradient(145deg,#fff0b5,#d8b65e,#a87925) !important;
+  border:1px solid #fff0b5 !important;
+  border-bottom:4px solid #80591c !important;
+  box-shadow:0 5px 12px #0007,inset 0 1px 2px #fff !important;
+  font-size:15px;
+  font-weight:900 !important;
+}
+
+/* Royal 3D Worship Heading */
+.worship-heading{
+  background:linear-gradient(110deg,#092719,#176344 55%,#b18a3d);
+  color:#ffe6a0;
+  border:1px solid #e5c36b;
+  border-left:5px solid #f5d77a;
+  border-radius:14px;
+  padding:15px 17px;
+  font-size:19px;
+  font-weight:900;
+  text-shadow:0 2px 0 #80551b,0 4px 7px #0009;
+  box-shadow:0 7px 15px #071d1466,inset 0 1px 0 #fff8d477,inset 0 -3px 7px #0005;
+}
+
+/* Royal 3D Chandrashtamam Heading */
+.chandrashtamam-heading{
+  background:linear-gradient(110deg,#092719 0%,#176344 55%,#b18a3d 100%);
+  color:#ffe6a0;
+  border:1px solid #e5c36b;
+  border-left:5px solid #f5d77a;
+  border-radius:14px;
+  padding:15px 17px;
+  font-size:19px;
+  font-weight:900;
+  text-shadow:0 2px 0 #80551b,0 4px 7px #0009;
+  box-shadow:0 7px 15px #071d1466,inset 0 1px 0 #fff8d477,inset 0 -3px 7px #0005;
+}
+
+/* Chandrashtamam Details - Royal Font & Colours */
+.chandrashtamam-heading + article{
+  background:linear-gradient(120deg,#103b2b,#1c6245);
+  border:1px solid #d8b65e;
+  border-radius:14px;
+  padding:16px;
+  box-shadow:0 6px 15px #071d1466,inset 0 1px 0 #ffffff30;
+}
+.chandrashtamam-heading + article small{
+  display:block;
+  color:#f5d77a;
+  font-size:15px;
+  font-weight:900;
+  margin-bottom:12px;
+  text-shadow:0 2px 4px #0008;
+}
+.chandrashtamam-heading + article h3{
+  color:#fff5d8;
+  font-size:19px;
+  font-weight:900;
+  text-shadow:0 2px 0 #80551b,0 4px 7px #0009;
+  margin:0;
+}
+
+/* Chandrashtamam - Simple Colourful Text */
+.chandrashtamam-heading + article{
+  background:transparent !important;
+  border:0 !important;
+  border-radius:0 !important;
+  padding:10px 0 !important;
+  box-shadow:none !important;
+}
+.chandrashtamam-heading + article small{
+  display:block;
+  color:#174632 !important;
+  font-size:16px;
+  font-weight:800;
+  margin-bottom:12px;
+  text-shadow:none;
+}
+.chandrashtamam-heading + article h3{
+  color:#174632 !important;
+  font-size:18px;
+  font-weight:900;
+  text-shadow:none;
+  margin:0;
+}
+
+/* Highlight only Chandrashtamam Rasi */
+.chandrashtamam-rasi{
+  color:#c18a16 !important;
+  font-size:21px;
+  font-weight:900;
+  text-shadow:0 1px 0 #fff0b5;
+}
+
+.current-moon-rasi{
+  color:#087b45 !important;
+  font-size:19px;
+  font-weight:900;
+  text-shadow:0 1px 0 #d5ffe5;
+}
+
+.chandrashtamam-heading + article h3{
+  font-size:15px !important;
+}
+
+/* Royal 3D Astrology Services Heading */
+.astrology-heading{
+  background:linear-gradient(110deg,#092719 0%,#176344 55%,#b18a3d 100%);
+  color:#ffe6a0;
+  border:1px solid #e5c36b;
+  border-left:5px solid #f5d77a;
+  border-radius:14px;
+  padding:15px 17px;
+  margin-bottom:18px;
+  font-size:19px;
+  font-weight:900;
+  text-shadow:0 2px 0 #80551b,0 4px 7px #0009;
+  box-shadow:0 7px 15px #071d1466,
+             inset 0 1px 0 #fff8d477,
+             inset 0 -3px 7px #0005;
+}
+
+/* Astrology Services 3D Icons */
+.jothida-3d-icon{
+  display:block;
+  width:100%;
+  max-width:125px;
+  height:115px;
+  object-fit:contain;
+  margin:0 auto 10px;
+  filter:drop-shadow(0 7px 8px #071d1490)
+         drop-shadow(0 0 5px #e5c36b70);
+  transition:transform .2s ease,filter .2s ease;
+}
+#astrologyServices button{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-height:165px;
+  border:2px solid #d8b65e !important;
+  box-shadow:0 7px 13px #071d1466,
+             inset 0 1px 3px #ffffff55,
+             inset 0 -4px 7px #0005;
+}
+#astrologyServices button:active .jothida-3d-icon{
+  transform:scale(.94);
+}
+
+/* Royal 3D Kundli and Marriage Inner Pages */
+#kundliPage,
+#marriagePage{
+  background:radial-gradient(ellipse at top,#24734e 0%,#103d2b 55%,#071f16 100%) !important;
+  border:2px solid #e5c36b !important;
+  border-radius:22px !important;
+  padding:22px !important;
+  box-shadow:0 12px 28px #0008,
+             inset 0 2px 5px #fff3 !important;
+}
+
+#kundliPage h2,
+#marriagePage h2{
+  color:#ffe6a0 !important;
+  text-align:center;
+  font-size:23px;
+  font-weight:900;
+  padding:16px 8px;
+  border-bottom:2px solid #d8b65e;
+  text-shadow:0 2px 0 #80551b,0 5px 9px #000;
+}
+
+#kundliPage h3,
+#marriagePage h3{
+  color:#ffe19a !important;
+  font-size:18px;
+  font-weight:900;
+  text-shadow:0 2px 5px #0008;
+  padding:10px 0;
+  border-bottom:1px solid #d8b65e;
+}
+
+#kundliPage p,
+#marriagePage p{
+  color:#fff4d5;
+  font-weight:700;
+  line-height:1.8;
+}
+
+#kundliPage label,
+#marriagePage label{
+  display:block;
+  color:#f5d77a;
+  font-weight:900;
+  margin-top:14px;
+}
+
+#kundliPage input,
+#kundliPage select,
+#marriagePage select{
+  background:linear-gradient(145deg,#fdf4d9,#e5d4a6) !important;
+  color:#173522 !important;
+  border:2px solid #d8b65e !important;
+  border-radius:12px !important;
+  padding:13px !important;
+  font-size:15px;
+  font-weight:700;
+  box-shadow:0 5px 10px #0005,
+             inset 0 2px 4px #fff !important;
+}
+
+#kundliPage button,
+#marriagePage button{
+  background:linear-gradient(145deg,#fff0b5,#e5bd61,#a87925) !important;
+  color:#173522 !important;
+  border:1px solid #fff0b5 !important;
+  border-bottom:4px solid #80591c !important;
+  border-radius:13px !important;
+  font-weight:900 !important;
+  box-shadow:0 6px 12px #0006,
+             inset 0 1px 3px #fff !important;
+  text-shadow:0 1px 0 #fff5d0;
+}
+
+#kundliResult,
+#marriageResult{
+  margin-top:18px;
+  color:#fff4d5;
+  line-height:1.9;
+}
+
