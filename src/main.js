@@ -501,6 +501,24 @@ ${name}
 </div>
 </section>
 
+<section id="astrologyServices" style="margin:20px 0;padding:18px;background:#fffdf5;color:#173522;border-radius:18px;border:1px solid #d8b65e">
+<h2 class="section-heading astrology-heading">🔱 ஜோதிட சேவைகள்</h2>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<button data-open-page="kundliPage" style="background:#263d75;color:white;border:0;border-radius:14px;padding:20px 8px;font-size:17px;font-weight:bold">
+<img src="/assets/jothida-icons/jathagam-3d.png" alt="ஜாதகம்" class="jothida-3d-icon">
+
+</button>
+<button data-open-page="marriagePage" style="background:#a52d55;color:white;border:0;border-radius:14px;padding:20px 8px;font-size:17px;font-weight:bold">
+<img src="/assets/jothida-icons/thirumana-porutham-3d.png" alt="திருமணப் பொருத்தம்" class="jothida-3d-icon">
+
+</button>
+<button data-open-page="rasiPage" style="background:#176044;color:white;border:0;border-radius:14px;padding:12px 5px;font-size:17px;font-weight:bold">
+<img src="/assets/jothida-icons/rasi-icon-design-1.png" alt="12 ராசி பலன்கள்" class="jothida-3d-icon">
+
+</button>
+</div>
+</section>
+
 <h2 class="section-heading panchang-heading">🌞 தினசரி பஞ்சாங்கம்</h2>
         <section class="grid panchang-grid">
           ${[
@@ -587,28 +605,10 @@ ${name}
             <p>${dailyWorship[selectedDate.getDay()][2]}</p>
           </article>
         </section>
-        <h2 class="section-heading rasi-heading">♈ 12 ராசி பலன்கள்</h2>
-        <section class="grid">
-          ${['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்'].map((x,i)=>`
-          <article class="rasi" onclick="showRasi(${i})">
-<img class="rasi-icon" src="/assets/rasi-icons/${['mesham.png','rishabam.png','mithunam.png','kadagam.png','simmam.png','kanni.png','thulam.png','viruchigam.png','dhanusu.png','magaram.png','kumbam.png','meenam.png'][i]}" alt="${x}">
-          <small>தினசரி ராசி பலன்</small></article>`).join('')}
-        </section>
+
       
 
-<section id="astrologyServices" style="margin:20px 0;padding:18px;background:#fffdf5;color:#173522;border-radius:18px;border:1px solid #d8b65e">
-<h2 class="section-heading astrology-heading">🔱 ஜோதிட சேவைகள்</h2>
-<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px">
-<button data-open-page="kundliPage" style="background:#263d75;color:white;border:0;border-radius:14px;padding:20px 8px;font-size:17px;font-weight:bold">
-<img src="/assets/jothida-icons/jathagam-3d.png" alt="ஜாதகம்" class="jothida-3d-icon">
 
-</button>
-<button data-open-page="marriagePage" style="background:#a52d55;color:white;border:0;border-radius:14px;padding:20px 8px;font-size:17px;font-weight:bold">
-<img src="/assets/jothida-icons/thirumana-porutham-3d.png" alt="திருமணப் பொருத்தம்" class="jothida-3d-icon">
-
-</button>
-</div>
-</section>
 
 <section id="marriagePage" class="marriage-entry" style="display:none;margin:20px 0;padding:18px;background:#103d2b;color:#fff;border:1px solid #d8b65e;border-radius:14px">
 <h2 style="color:#f2d58a">💍 திருமணப் பொருத்தம்</h2>
@@ -655,6 +655,19 @@ ${rasiNames.map((r,i)=>`<option value="${i}">${r}</option>`).join('')}
 </select>
 <button id="generateKundli" style="width:100%;padding:14px;background:#d8b65e;color:#173522;font-weight:bold;border:0;border-radius:8px">✨ ஜாதகம் கணிக்கவும்</button>
 <div id="kundliResult"></div><button data-home-page style="width:100%;padding:12px;margin-top:12px;background:#d8b65e;color:#173522;border:0;border-radius:8px;font-weight:bold">← முகப்புக்குத் திரும்பு</button>
+</section>
+
+<section id="rasiPage" style="display:none;margin:20px 0;padding:18px;background:linear-gradient(145deg,#174d35,#071f16);color:#fff;border:2px solid #d8b65e;border-radius:20px">
+<h2 style="text-align:center;color:#f5d76e">♈ 12 ராசி பலன்கள்</h2>
+<p style="text-align:center;color:#fff2c4">தினசரி ராசி பலன்களை அறிந்து கொள்ளுங்கள்</p>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+${['மேஷம்','ரிஷபம்','மிதுனம்','கடகம்','சிம்மம்','கன்னி','துலாம்','விருச்சிகம்','தனுசு','மகரம்','கும்பம்','மீனம்'].map((x,i)=>`
+<button onclick="showRasi(${i})" style="background:linear-gradient(145deg,#fff5d5,#e6c77c);border:2px solid #d8b65e;border-radius:14px;padding:10px 4px;color:#173522;font-weight:bold">
+<img src="/assets/rasi-icons/${['mesham.png','rishabam.png','mithunam.png','kadagam.png','simmam.png','kanni.png','thulam.png','viruchigam.png','dhanusu.png','magaram.png','kumbam.png','meenam.png'][i]}" alt="${x}" style="width:100%;height:75px;object-fit:contain">
+<small>${x}</small>
+</button>`).join('')}
+</div>
+<button data-home-page style="width:100%;padding:13px;margin-top:16px;background:#d8b65e;color:#173522;border:0;border-radius:12px;font-weight:bold">← முகப்புக்குத் திரும்பு</button>
 </section>
 </main>
       <footer>நட்சத்திரா காலண்டர் • தினமும் புதுப்பிக்கப்படும்</footer>
@@ -1027,17 +1040,24 @@ document.addEventListener('click', function(e) {
   const homeButton = e.target.closest('[data-home-page]');
 
   if (openButton) {
-    document.querySelector('#astrologyServices').style.display = 'none';
-    document.querySelector('#marriagePage').style.display = 'none';
-    document.querySelector('#kundliPage').style.display = 'none';
-    document.getElementById(openButton.dataset.openPage).style.display = 'block';
+    const targetPage = document.getElementById(openButton.dataset.openPage);
+    if (!targetPage) return;
+    document.querySelectorAll('main > *').forEach(el => {
+      el.style.display = 'none';
+    });
+    targetPage.style.display = 'block';
+    targetPage.scrollIntoView({ behavior: 'smooth', block: 'start' });
     return;
   }
 
   if (homeButton) {
-    document.querySelector('#marriagePage').style.display = 'none';
-    document.querySelector('#kundliPage').style.display = 'none';
-    document.querySelector('#astrologyServices').style.display = 'block';
+    document.querySelectorAll('main > *').forEach(el => {
+      el.style.display = '';
+    });
+    document.querySelectorAll('#marriagePage, #kundliPage, #rasiPage').forEach(el => {
+      el.style.display = 'none';
+    });
+    document.querySelector('#astrologyServices').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 });
 
