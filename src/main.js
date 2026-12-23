@@ -17,6 +17,27 @@ const tamilTithi = {
   Amavasya: 'அமாவாசை'
 }
 
+const tamilTithiByIndex = [
+  'பிரதமை', 'துவிதியை', 'திரிதியை', 'சதுர்த்தி', 'பஞ்சமி',
+  'சஷ்டி', 'சப்தமி', 'அஷ்டமி', 'நவமி', 'தசமி',
+  'ஏகாதசி', 'துவாதசி', 'திரயோதசி', 'சதுர்த்தசி', 'பௌர்ணமி',
+  'பிரதமை', 'துவிதியை', 'திரிதியை', 'சதுர்த்தி', 'பஞ்சமி',
+  'சஷ்டி', 'சப்தமி', 'அஷ்டமி', 'நவமி', 'தசமி',
+  'ஏகாதசி', 'துவாதசி', 'திரயோதசி', 'சதுர்த்தசி', 'அமாவாசை'
+]
+const getTamilTithi = value => {
+  if (value && typeof value === 'object') {
+    if (Number.isInteger(value.index)) return tamilTithiByIndex[value.index] || 'தகவல் இல்லை'
+    value = value.name
+  }
+  const key = String(value ?? '').trim().toLowerCase()
+  const normalized = Object.keys(tamilTithi).find(k => k.toLowerCase() === key)
+  if (normalized) return tamilTithi[normalized]
+  const index = Number(key)
+  if (key !== '' && Number.isInteger(index) && index >= 0 && index < 30) return tamilTithiByIndex[index]
+  return value || 'தகவல் இல்லை'
+}
+
 const tamilNakshatra = {
   Ashwini:'அஸ்வினி', Bharani:'பரணி', Krittika:'கார்த்திகை',
   Rohini:'ரோகிணி', Mrigashira:'மிருகசீரிடம்',
@@ -120,7 +141,12 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
       })
     }
 
-    const currentTithi = p.tithis[0]
+    const isSelectedToday = selectedDate.toDateString() === new Date().toDateString()
+    const tithiCheckTime = isSelectedToday ? new Date() : new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate(), 12, 0, 0)
+    const currentTithi = p.tithis.find(item =>
+      item.startTime.getTime() <= tithiCheckTime.getTime() &&
+      tithiCheckTime.getTime() < item.endTime.getTime()
+    ) || p.tithis[0]
     const festivalList = (p.festivals || []).filter(f => {
       const d = new Date(f.date)
       return d.toDateString() === selectedDate.toDateString()
@@ -335,7 +361,7 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
       Kimstughna: 'கிம்ஸ்துக்னம்'
     })[name] || name
 
-    const tithiDisplay = transitionDisplay(sunriseTithi, p.tithis, name => tamilTithi[name] || name)
+    const tithiDisplay = transitionDisplay(sunriseTithi, p.tithis, name => getTamilTithi(name))
     const yogaDisplay = transitionDisplay(sunriseYoga, p.yogas, yogaTamil)
     const karanaDisplay = transitionDisplay(sunriseKarana, p.karanas, karanaTamil)
 
@@ -427,7 +453,7 @@ window.spiritualCalendarData = {
   date: selectedDate.toLocaleDateString('ta-IN'),
   tamilMonth: tamilMonthName,
   tamilDate: tamilDateNumber,
-  tithi: tamilTithi[currentTithi.name] || currentTithi.name,
+  tithi: getTamilTithi(currentTithi),
   paksha: p.paksha === 'Shukla' ? 'வளர்பிறை' : 'தேய்பிறை',
   nakshatra: tamilNakshatra[currentNakshatra.name] || currentNakshatra.name,
   yoga: yogaTamil(currentYoga.name),
@@ -476,27 +502,61 @@ window.spiritualCalendarData = {
         </section>
         
 
+
+
+
+<section id="monthlyCalendarOption" style="margin:22px auto;text-align:center">
+<button id="monthlyCalendarToggle" style="padding:15px 28px;background:linear-gradient(135deg,#174d35,#071f16);border:1px solid #e5c66b;border-radius:18px;color:#ffe28a;font-size:16px;font-weight:bold;box-shadow:0 6px 18px #123b2b55">📅 மாத காலண்டர்</button>
+</section>
+<section id="monthlyCalendarPage" style="display:none;margin:12px 0;padding:17px;background:linear-gradient(155deg,#123e2b,#061b13);border:1px solid #d8b65e;border-radius:24px;color:#fff;box-shadow:0 12px 30px #071b1280">
+  <div style="text-align:center;margin-bottom:18px">
+    <div style="font-size:12px;letter-spacing:3px;color:#d8b65e">✦ NAKSHATRA CALENDAR ✦</div>
+    <h2 style="margin:7px 0;color:#ffe28a;font-size:23px">தமிழ் மாத காலண்டர்</h2>
+    <div style="width:65px;height:2px;background:linear-gradient(90deg,transparent,#e5c66b,transparent);margin:auto"></div>
+  </div>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:7px;margin:16px 0">
+    <button id="monthPrev" style="width:39px;height:39px;background:#d8b65e;color:#173522;border:0;border-radius:12px;font-size:18px">‹</button>
+    <strong id="monthTitle" style="color:#ffe28a;font-size:18px;text-align:center;flex:1"></strong>
+    <button id="monthNext" style="width:39px;height:39px;background:#d8b65e;color:#173522;border:0;border-radius:12px;font-size:18px">›</button>
+    <button id="monthToday" style="padding:10px 12px;background:#f5e6b2;color:#173522;border:0;border-radius:11px;font-weight:bold">இன்று</button>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:7px">
+    ${['ஞா','தி','செ','பு','வி','வெ','ச'].map(d=>`<div style="text-align:center;padding:8px 0;color:#f5d77a;font-size:13px;font-weight:bold">${d}</div>`).join('')}
+  </div>
+  <div id="monthGrid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px"></div>
+  <div style="display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:17px 0 8px;font-size:11px;color:#f5e6b2">
+    <span>🌕 பௌர்ணமி</span><span>🌑 அமாவாசை</span><span>🪔 விரதம்</span>
+  </div>
+  <div id="monthDayDetails" style="margin-top:14px;padding:15px;background:linear-gradient(145deg,#fff9e8,#f2e4bf);color:#173522;border:1px solid #d8b65e;border-radius:16px;text-align:center;box-shadow:inset 0 1px 5px #fff">
+    <div style="font-weight:bold;color:#96701c">✦ ஒரு தேதியைத் தேர்ந்தெடுக்கவும் ✦</div>
+    <p style="font-size:12px;margin-bottom:0">அன்றைய பஞ்சாங்க விவரங்கள் இங்கே தெரியும்</p>
+  </div>
+  <button id="monthlyCalendarBack" style="width:100%;padding:14px;margin-top:17px;background:linear-gradient(135deg,#f5df91,#c99c35);color:#173522;border:0;border-radius:13px;font-weight:bold;font-size:15px">← முகப்புக்குத் திரும்பு</button>
+</section>
+
+
+
 <section id="spiritualServices" style="margin:20px 0;padding:18px;background:#fffdf5;color:#173522;border:1px solid #d8b65e;border-radius:18px">
 <h2 class="section-heading spiritual-heading">🙏 ஆன்மிக தகவல்கள்</h2>
 <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;text-align:center;align-items:start;grid-auto-rows:1fr">
 ${[
-['today-panchangam.jpg','இன்றைய பஞ்சாங்கம்'],
-['rahu-kuligai-yamagandam.jpg','ராகு, குளிகை, எமகண்டம்'],
-['gowri-panchangam.jpg','கௌரி பஞ்சாங்கம்'],
-['planetary-hora.jpg','கிரக ஓரைகளின் காலம்'],
-['kari-days.jpg','கரி நாட்கள், அஷ்டமி, நவமி மற்றும் தசமி'],
-['today-panchangam.jpg','வாஸ்து நாட்கள்'],
-['vastu.jpg','வாஸ்து வழிகாட்டி'],
-['pancha-pakshi.jpg','பஞ்ச பட்சி சாஸ்திரம் / கணக்கீடு'],
+['today-panchangam-3d.png','இன்றைய பஞ்சாங்கம்'],
+['rahu-kuligai-yamagandam-3d.png','ராகு, குளிகை, எமகண்டம்'],
+['gowri-panchangam-3d.png','கௌரி பஞ்சாங்கம்'],
+['planetary-hora-3d.png','கிரக ஓரைகளின் காலம்'],
+['kari-days-3d.png','கரி நாட்கள், அஷ்டமி, நவமி மற்றும் தசமி'],
+['vastu-days-3d.png','வாஸ்து நாட்கள்'],
+['subha-muhurtham-3d.png','சுப முகூர்த்தம்'],
+['pancha-pakshi-3d.png','பஞ்ச பட்சி சாஸ்திரம் / கணக்கீடு'],
 
-['numerology.jpg','எண் கணிதம்'],
-['dhanishta-panchami.jpg','தனிஷ்டா பஞ்சமி (திதி / அடைப்பு)'],
-['stories-articles.jpg','கதைகள் / கட்டுரைகள்'],
-['astrologer-posts.jpg','ஜோதிடர் பதிவுகள்']
+['numerology-3d.png','எண் கணிதம்'],
+['dhanishta-panchami-3d.png','தனிஷ்டா பஞ்சமி (திதி / அடைப்பு)'],
+['stories-articles-3d.png','கதைகள் / கட்டுரைகள்'],
+['astrologer-posts-3d.png','ஜோதிடர் பதிவுகள்']
 ].map(([image,name],i)=>`
 <button data-spiritual-page="${i}" style="border:0;background:transparent;color:#173522;display:flex;flex-direction:column;align-items:center;width:100%;padding:5px 2px;font-size:14px;line-height:1.4;font-weight:bold;white-space:normal">
-<img src="/assets/spiritual-icons/${image}" alt="${name}" style="display:block;width:76px;height:76px;object-fit:cover;border-radius:18px;border:2px solid #d8b65e;box-shadow:0 4px 10px #0003;margin:0 auto 8px">
-${name}
+<img src="/assets/spiritual-icons/${image}" alt="" style="display:block;width:90px;height:90px;object-fit:cover;border-radius:18px;border:2px solid #d8b65e;box-shadow:0 4px 10px #0003;margin:0 auto 8px">
+
 </button>`).join('')}
 </div>
 </section>
@@ -591,7 +651,7 @@ ${name}
             <article class="panchang-card">
               <div class="panchang-icon">🌙</div>
               <small>இன்றைய நிலை</small>
-              <h3>${tamilTithi[currentTithi.name] || currentTithi.name}</h3>
+              <h3>${getTamilTithi(currentTithi)}</h3>
               <p>இன்றைக்கு இந்த நாளுக்கான தனிப்பட்ட பண்டிகைத் தகவல் இல்லை.</p>
             </article>`}
         </section>
@@ -693,6 +753,125 @@ ${['மேஷம்','ரிஷபம்','மிதுனம்','கடகம�
       showCalendar(lat, lon, place, new Date(y, m - 1, d, 12, 0, 0))
     }
 
+
+
+
+    let displayedMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+    const monthPage = document.querySelector('#monthlyCalendarPage');
+
+    const renderMonth = () => {
+      const y = displayedMonth.getFullYear(), m = displayedMonth.getMonth();
+      document.querySelector('#monthTitle').textContent =
+        new Intl.DateTimeFormat('ta-IN', {month:'long', year:'numeric'}).format(displayedMonth);
+
+      const grid = document.querySelector('#monthGrid');
+      const firstDay = new Date(y,m,1).getDay();
+      const totalDays = new Date(y,m+1,0).getDate();
+      grid.innerHTML = Array(firstDay).fill('<div></div>').join('');
+
+      for (let day=1; day<=totalDays; day++) {
+        const date = new Date(y,m,day,12);
+        const dp = getPanchangam(date, new Observer(lat,lon,6), {timezoneOffset:330});
+        const t = (dp.tithis || []).find(x => x.startTime <= date && date < x.endTime) || dp.tithis?.[0];
+        const tn = JSON.stringify(t || {}).toLowerCase();
+        let mark = '';
+        if (/purnima|pournami|full.?moon|பௌர்ணமி/.test(tn)) mark = '🌕';
+        else if (/amavasya|amavasai|new.?moon|அமாவாசை/.test(tn)) mark = '🌑';
+        else if (/ekadashi|ஏகாதசி/.test(tn)) mark = '🪔';
+        else if (/ashtami|அஷ்டமி/.test(tn)) mark = '🕉️';
+        else if (/chaturthi|சதுர்த்தி/.test(tn)) mark = '🐘';
+        else if (/navami|நவமி/.test(tn)) mark = '✨';
+
+        const chosen = y===selectedDate.getFullYear() && m===selectedDate.getMonth() && day===selectedDate.getDate();
+        const today = date.toDateString() === new Date().toDateString();
+        const dayPanchangam = getPanchangam(date, new Observer(lat,lon,6), {timezoneOffset:330});
+        const daySankranti = findSankrantisInRange(new Date(date.getTime()-40*86400000), new Date(date.getTime()+86400000))
+          .filter(item => item.rashi === dayPanchangam.sunRashi.index).at(-1);
+        let tamilDay = '—';
+        if (daySankranti?.exactTime) {
+          const ingress = new Date(daySankranti.exactTime.getTime()+330*60000);
+          const elapsed = Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) - Date.UTC(ingress.getUTCFullYear(),ingress.getUTCMonth(),ingress.getUTCDate());
+          tamilDay = new Intl.NumberFormat('ta-IN').format(Math.floor(elapsed/86400000)+1);
+        }
+
+        grid.innerHTML += `<button data-month-day="${day}" style="position:relative;min-width:0;min-height:0;aspect-ratio:1/1;padding:5px 2px;border:1px solid ${chosen?'#ffe28a':'#b99a51'};border-radius:9px;background:${chosen?'linear-gradient(145deg,#f9df8b,#c99b35)':today?'#315c42':'linear-gradient(145deg,#fffdf4,#eee2c4)'};color:${chosen?'#173522':today?'#ffe28a':'#173522'};font-weight:bold;box-shadow:${chosen?'0 0 12px #f5d76e88':'0 2px 5px #0002'}">
+          <span style="font-size:18px">${day}</span>
+          <div style="font-size:11px;font-weight:normal;opacity:.9;line-height:1.3">${tamilDay}</div>
+          ${mark ? `<span style="position:absolute;top:1px;right:2px;font-size:10px">${mark}</span>` : ''}
+        </button>`;
+      }
+
+      grid.querySelectorAll('[data-month-day]').forEach(btn => btn.onclick = () => {
+        const date = new Date(y,m,Number(btn.dataset.monthDay),12);
+        const data = getPanchangam(date, new Observer(lat,lon,6), {timezoneOffset:330});
+        const tamilName = (arr, translate) => {
+          const item = arr?.[0];
+          return item ? translate(item) : 'தகவல் இல்லை';
+        };
+        const daySankranti = findSankrantisInRange(new Date(date.getTime()-40*86400000), new Date(date.getTime()+86400000))
+          .filter(item => item.rashi === data.sunRashi.index).at(-1);
+        let tamilSolarDate = 'தகவல் இல்லை';
+        if (daySankranti?.exactTime) {
+          const ingress = new Date(daySankranti.exactTime.getTime()+330*60000);
+          const elapsed = Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) - Date.UTC(ingress.getUTCFullYear(),ingress.getUTCMonth(),ingress.getUTCDate());
+          tamilSolarDate = `${tamilSolarMasa[data.sunRashi.index] || ''} ${Math.floor(elapsed/86400000)+1}`;
+        }
+        selectedDate = date;
+        document.querySelector('#monthDayDetails').innerHTML = `
+          <div style="font-size:12px;color:#96701c;font-weight:bold">✦ தேர்ந்தெடுத்த நாள் ✦</div>
+          <div style="font-size:18px;font-weight:bold;color:#96701c;margin:5px">${tamilSolarDate}</div>
+          <div style="font-size:25px;font-weight:bold;color:#96701c;margin:5px">${new Intl.DateTimeFormat('ta-IN',{day:'numeric'}).format(date)}</div>
+          <div style="font-weight:bold;margin-bottom:10px">${new Intl.DateTimeFormat('ta-IN',{dateStyle:'full'}).format(date)}</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;font-size:13px">
+            <div style="padding:9px;background:#f7edcf;border-radius:9px">திதி<br><b>${tamilName(data.tithis, item => getTamilTithi(item))}</b></div>
+            <div style="padding:9px;background:#f7edcf;border-radius:9px">நட்சத்திரம்<br><b>${tamilName(data.nakshatras, item => tamilNakshatra[item.name] || item.tamilName || item.name || "தகவல் இல்லை")}</b></div>
+            <div style="padding:9px;background:#f7edcf;border-radius:9px">யோகம்<br><b>${tamilName(data.yogas, item => yogaTamil(item.name || item))}</b></div>
+            <div style="padding:9px;background:#f7edcf;border-radius:9px">கரணம்<br><b>${tamilName(data.karanas, item => karanaTamil(item.name || item))}</b></div>
+          </div>`;
+        renderMonth();
+      });
+    };
+
+    document.querySelector('#monthlyCalendarToggle').onclick = () => {
+      [...monthPage.parentElement.children].forEach(el => {
+        if (el !== monthPage) {
+          el.dataset.monthPreviousDisplay = el.style.display;
+          el.style.display = 'none';
+        }
+      });
+      monthPage.style.display = 'block';
+      displayedMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+      renderMonth();
+      window.scrollTo({top:0, behavior:'smooth'});
+    };
+
+    document.querySelector('#monthlyCalendarBack').onclick = () => {
+      monthPage.style.display = 'none';
+      [...monthPage.parentElement.children].forEach(el => {
+        if (el !== monthPage && el.dataset.monthPreviousDisplay !== undefined) {
+          el.style.display = el.dataset.monthPreviousDisplay;
+          delete el.dataset.monthPreviousDisplay;
+        }
+      });
+      window.scrollTo({top:0, behavior:'smooth'});
+    };
+
+    document.querySelector('#monthPrev').onclick = () => {
+      displayedMonth.setMonth(displayedMonth.getMonth()-1);
+      renderMonth();
+    };
+
+    document.querySelector('#monthNext').onclick = () => {
+      displayedMonth.setMonth(displayedMonth.getMonth()+1);
+      renderMonth();
+    };
+
+    document.querySelector('#monthToday').onclick = () => {
+      selectedDate = new Date();
+      displayedMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+      renderMonth();
+    };
+
     document.querySelector('#festivalReminderButton').onclick = async () => {
       try {
         if (!Capacitor.isNativePlatform()) {
@@ -784,8 +963,14 @@ document.addEventListener('click', function(e) {
       { ayanamsa: 'lahiri', houseSystem: 'whole_sign' }
     );
 
-    const nak = name =>
-      tamilNakshatra[name] || name || '-';
+    const nak = name => {
+      if (!name) return '-';
+      const key = String(name).toLowerCase().replace(/[\s_-]/g, '');
+      const found = Object.entries(tamilNakshatra).find(
+        ([english]) => english.toLowerCase().replace(/[\s_-]/g, '') === key
+      );
+      return found ? found[1] : name;
+    };
 
     const planetTamil = {
       Sun: 'சூரியன்', Moon: 'சந்திரன்',
@@ -867,7 +1052,7 @@ document.addEventListener('click', function(e) {
       new Date(date).toLocaleDateString('ta-IN');
 
     result.innerHTML = `
-      <div style="margin-top:18px;padding:14px;background:#fff;color:#183c29;border-radius:12px">
+      <div class="kundli-result-3d" style="margin-top:18px;padding:14px;background:linear-gradient(145deg,#092c20,#174b30,#092c20);color:#ffe6a0;border:2px solid #d8b65e;border-radius:16px;text-shadow:1px 2px 2px #0008">
         <h3>🔱 உங்கள் ஜாதக விவரம்</h3>
         <p><b>லக்னம்:</b> ${tamilRashi[kundli.ascendant.rashi]}</p>
         <p><b>லக்ன நட்சத்திரம்:</b> ${nak(kundli.ascendant.nakshatra)} - பாதம் ${kundli.ascendant.pada}</p>
@@ -1173,40 +1358,20 @@ document.addEventListener('click', function(e) {
         `
     },
     {
-      title: 'வாஸ்து வழிகாட்டி',
+      title: 'சுப முகூர்த்தம்',
       content: `
-        <h3>🏠 மனை வாஸ்து வழிகாட்டி</h3>
-        <p>மனை மற்றும் கட்டிட விவரங்களை உள்ளிட்டு பாரம்பரிய வாஸ்து வழிகாட்டுதலைப் பெறலாம்.</p>
-        <label style="display:block;margin:12px 0 5px">கட்டிட வகை</label>
-        <select id="vastuType" style="width:100%;padding:12px;border-radius:8px">
-          <option value="வீடு">வீடு</option>
-          <option value="கடை">கடை</option>
-          <option value="அலுவலகம்">அலுவலகம்</option>
+        <h3>💍 திருமண சுப முகூர்த்தம்</h3>
+        <p>திருமணத்திற்கான பஞ்சாங்க விவரங்களை ஆண்டு மற்றும் மாத வாரியாகப் பார்க்கலாம்.</p>
+        <label style="display:block;margin:14px 0 8px;color:#222;font-size:17px;font-weight:bold">ஆண்டைத் தேர்வு செய்யவும்</label>
+        <select id="muhurthamYear" style="width:100%;padding:15px;border:1px solid #bbb;border-radius:28px;background:#fff;color:#222;font-size:19px">
+          ${[2027,2028].map(y => `<option value="${y}">${y}</option>`).join('')}
         </select>
-        <label style="display:block;margin:12px 0 5px">மனை எந்தத் திசை பார்த்துள்ளது?</label>
-        <select id="vastuDirection" style="width:100%;padding:12px;border-radius:8px">
-          <option value="கிழக்கு">கிழக்கு</option>
-          <option value="மேற்கு">மேற்கு</option>
-          <option value="வடக்கு">வடக்கு</option>
-          <option value="தெற்கு">தெற்கு</option>
-          <option value="வடகிழக்கு">வடகிழக்கு</option>
-          <option value="தென்கிழக்கு">தென்கிழக்கு</option>
-          <option value="தென்மேற்கு">தென்மேற்கு</option>
-          <option value="வடமேற்கு">வடமேற்கு</option>
-        </select>
-        <label style="display:block;margin:12px 0 5px">மனை நீளம் (அடி)</label>
-        <input id="vastuLength" type="number" min="1" placeholder="உதா: 40" style="width:100%;padding:12px;border-radius:8px">
-        <label style="display:block;margin:12px 0 5px">மனை அகலம் (அடி)</label>
-        <input id="vastuWidth" type="number" min="1" placeholder="உதா: 20" style="width:100%;padding:12px;border-radius:8px">
-        <button id="vastuCalculate" style="width:100%;padding:14px;margin-top:16px;background:#d8b65e;color:#173522;border:0;border-radius:10px;font-weight:bold">வாஸ்து வழிகாட்டுதலைப் பார்க்க</button>
-        <div id="vastuResults" style="margin-top:18px"></div>
-        <hr style="border-color:#d8b65e;margin:18px 0">
-        <hr style="border-color:#d8b65e;margin:18px 0">
-        <h3>🧭 அடிப்படை வாஸ்து குறிப்புகள்</h3>
-        <p>வடகிழக்கு: பூஜையறை அல்லது திறந்த வெளி அமைப்பை பாரம்பரியமாகப் பரிந்துரைக்கின்றனர்.</p>
-        <p>தென்கிழக்கு: சமையலறைக்கு பாரம்பரியமாகக் கூறப்படும் திசை.</p>
-        <p>தென்மேற்கு: படுக்கையறைக்கு பாரம்பரியமாகக் கூறப்படும் திசை.</p>
-        <p>குறிப்பு: இவை பாரம்பரிய நம்பிக்கைகள் மட்டுமே. உண்மையான கட்டிடத் திட்டத்திற்கு பொறியாளர் மற்றும் கட்டிட நிபுணரின் ஆலோசனை அவசியம்.</p>`
+        <div id="muhurthamMonths" style="display:flex;overflow-x:auto;gap:8px;margin:18px -18px 14px;padding:10px 14px;background:#e6007e;white-space:nowrap">
+          ${['ஜனவரி','பிப்ரவரி','மார்ச்','ஏப்ரல்','மே','ஜூன்','ஜூலை','ஆகஸ்ட்','செப்டம்பர்','அக்டோபர்','நவம்பர்','டிசம்பர்'].map((m,i) => `<button type="button" data-muhurtham-month="${i+1}" style="flex:0 0 auto;padding:12px 18px;border:0;border-radius:9px;background:transparent;color:#fff;font-size:16px;font-weight:bold">${m}</button>`).join('')}
+        </div>
+        <div id="muhurthamResults" style="margin-top:18px"></div>
+        <div id="muhurthamDetails" style="margin-top:14px"></div>
+        <p style="font-size:12px;color:#f5d77a;margin-top:18px">குறிப்பு: பஞ்சாங்க விவரங்கள் மட்டும் திருமண முகூர்த்தத் தகுதியை உறுதிப்படுத்தாது. முழுமையான திருமண முகூர்த்த விதிகள் சரிபார்க்கப்பட்ட பிறகே இறுதி நேரம் வழங்கப்படும்.</p>`
     },
     {
       title: 'பஞ்ச பட்சி சாஸ்திரம் / கணக்கீடு',
@@ -1510,50 +1675,144 @@ document.addEventListener('click', function(e) {
   }
 
 
+
   if (index === 6) {
-    const calculateButton = page.querySelector('#vastuCalculate');
-    const results = page.querySelector('#vastuResults');
+    const yearSelect = page.querySelector('#muhurthamYear');
+    const monthButtons = page.querySelectorAll('[data-muhurtham-month]');
+    const results = page.querySelector('#muhurthamResults');
+    const details = page.querySelector('#muhurthamDetails');
 
-    calculateButton.addEventListener('click', () => {
-      const type = page.querySelector('#vastuType').value;
-      const direction = page.querySelector('#vastuDirection').value;
-      const length = Number(page.querySelector('#vastuLength').value);
-      const width = Number(page.querySelector('#vastuWidth').value);
+    const monthNames = ['ஜனவரி','பிப்ரவரி','மார்ச்','ஏப்ரல்','மே','ஜூன்','ஜூலை','ஆகஸ்ட்','செப்டம்பர்','அக்டோபர்','நவம்பர்','டிசம்பர்'];
 
-      if (!Number.isFinite(length) || !Number.isFinite(width) || length <= 0 || width <= 0) {
-        results.innerHTML = '<p style="color:#ffd27a">சரியான நீளம் மற்றும் அகலத்தை அடியில் உள்ளிடுங்கள்.</p>';
-        return;
-      }
+    const calendarDates = {
+      1: [[20,'வளர்பிறை'],[28,'வளர்பிறை']],
+      2: [[8,'தேய்பிறை'],[10,'தேய்பிறை'],[11,'தேய்பிறை'],[12,'தேய்பிறை'],[18,'தேய்பிறை'],[25,'வளர்பிறை'],[26,'வளர்பிறை']],
+      3: [[4,'தேய்பிறை'],[10,'தேய்பிறை'],[11,'தேய்பிறை'],[12,'தேய்பிறை'],[15,'தேய்பிறை'],[17,'வளர்பிறை'],[18,'வளர்பிறை'],[24,'வளர்பிறை'],[25,'வளர்பிறை']],
+      4: [[1,'தேய்பிறை'],[4,'தேய்பிறை'],[8,'தேய்பிறை'],[11,'வளர்பிறை'],[12,'வளர்பிறை'],[18,'வளர்பிறை'],[23,'வளர்பிறை'],[25,'வளர்பிறை'],[26,'வளர்பிறை']],
+      5: [[3,'தேய்பிறை'],[9,'தேய்பிறை'],[12,'தேய்பிறை'],[16,'வளர்பிறை'],[17,'வளர்பிறை'],[23,'வளர்பிறை'],[26,'வளர்பிறை'],[27,'வளர்பிறை'],[28,'வளர்பிறை']],
+      6: [[7,'தேய்பிறை'],[10,'தேய்பிறை'],[13,'வளர்பிறை'],[14,'வளர்பிறை'],[23,'வளர்பிறை'],[24,'வளர்பிறை'],[25,'வளர்பிறை']],
+      7: [[5,'தேய்பிறை'],[7,'தேய்பிறை'],[9,'தேய்பிறை'],[14,'தேய்பிறை'],[16,'தேய்பிறை']],
+      8: [[20,'வளர்பிறை'],[22,'தேய்பிறை'],[23,'தேய்பிறை'],[27,'தேய்பிறை'],[29,'தேய்பிறை']],
+      9: [[3,'தேய்பிறை'],[5,'வளர்பிறை'],[12,'வளர்பிறை'],[13,'வளர்பிறை']],
+      10: [[20,'தேய்பிறை'],[22,'தேய்பிறை'],[27,'தேய்பிறை']],
+      11: [[1,'தேய்பிறை'],[5,'வளர்பிறை'],[8,'வளர்பிறை'],[10,'வளர்பிறை'],[11,'வளர்பிறை'],[12,'வளர்பிறை'],[15,'தேய்பிறை'],[18,'தேய்பிறை'],[25,'தேய்பிறை']],
+      12: [[2,'தேய்பிறை'],[5,'தேய்பிறை'],[8,'வளர்பிறை'],[9,'வளர்பிறை'],[10,'வளர்பிறை']]
+    };
 
-      const area = length * width;
-      const advice = {
-        'கிழக்கு': 'கிழக்கு நோக்கிய மனைக்கு போதிய வெளிச்சம் மற்றும் காற்றோட்டம் கிடைப்பதை உறுதி செய்யுங்கள்.',
-        'மேற்கு': 'மேற்கு நோக்கிய மனைக்கு வெப்பத்தைக் குறைக்கும் நிழல் மற்றும் காற்றோட்டத்தைத் திட்டமிடுங்கள்.',
-        'வடக்கு': 'வடக்கு நோக்கிய மனைக்கு இயற்கை வெளிச்சம் மற்றும் வசதியான நுழைவுப் பாதையைத் திட்டமிடுங்கள்.',
-        'தெற்கு': 'தெற்கு நோக்கிய மனைக்கு வெயில் தாக்கத்தைக் குறைக்கும் நிழல் மற்றும் காற்றோட்டத்தைத் திட்டமிடுங்கள்.',
-        'வடகிழக்கு': 'வடகிழக்கு திசையை பாரம்பரிய வாஸ்துவில் திறந்த மற்றும் வெளிச்சமான பகுதியாகக் கருதுகின்றனர்.',
-        'தென்கிழக்கு': 'தென்கிழக்கு திசையை பாரம்பரிய வாஸ்துவில் சமையலறையுடன் தொடர்புபடுத்துகின்றனர்.',
-        'தென்மேற்கு': 'தென்மேற்கு திசையை பாரம்பரிய வாஸ்துவில் படுக்கையறையுடன் தொடர்புபடுத்துகின்றனர்.',
-        'வடமேற்கு': 'வடமேற்கு திசையை பாரம்பரிய வாஸ்துவில் விருந்தினர் அறை போன்ற பயன்பாடுகளுடன் தொடர்புபடுத்துகின்றனர்.'
-      };
+    const calendarDates2028 = {
+      1: [[2], [9], [10], [13], [24], [28]],
+      2: [[6], [9], [13], [14], [16], [20], [23]],
+      3: [[8], [12], [13], [16], [22], [23]],
+      4: [[6], [13]],
+      5: [[1], [5], [7], [10], [12], [14], [15], [19], [26], [28], [29]],
+      6: [[2], [4], [11], [12], [14], [21], [25]],
+      7: [[2], [9], [10], [13], [14]],
+      8: [[24], [31]],
+      9: [[6], [7], [11], [14]],
+      10: [[19], [27], [30]],
+      11: [[5], [8], [9], [13], [15], [19], [22], [23], [27]],
+      12: [[6], [11], [13], [14]]
+    };
 
-      results.innerHTML = `
-        <div style="padding:16px;border:1px solid #d8b65e;border-radius:12px;background:#174a37;color:white;line-height:1.8">
-          <h3 style="color:#f5d77a">🏠 மனை விவரங்கள்</h3>
-          <p>கட்டிட வகை: ${type}</p>
-          <p>மனை திசை: ${direction}</p>
-          <p>நீளம்: ${length} அடி</p>
-          <p>அகலம்: ${width} அடி</p>
-          <h3 style="color:#f5d77a">மொத்த மனைப் பரப்பளவு</h3>
-          <p style="font-size:24px;font-weight:bold">${area.toLocaleString('ta-IN')} சதுர அடி</p>
-          <h3 style="color:#f5d77a">பாரம்பரிய வாஸ்து குறிப்பு</h3>
-          <p>${advice[direction]}</p>
-          <p style="font-size:12px">இது பொதுவான பாரம்பரிய வழிகாட்டுதல் மட்டுமே; வாஸ்து சாஸ்திரத்தில் மரபுக்கு ஏற்ப கருத்துகள் மாறுபடலாம்.</p>
-        </div>
-      `;
+    monthButtons.forEach(button => {
+      button.addEventListener('click', () => {
+        const month = Number(button.dataset.muhurthamMonth);
+        const year = Number(yearSelect.value);
+        details.innerHTML = '';
+
+        if (year !== 2027 && year !== 2028) {
+          results.innerHTML = '<p style="padding:16px;background:#fff;color:#333;border-radius:12px">இந்த ஆண்டிற்கான சரிபார்க்கப்பட்ட முகூர்த்தப் பட்டியல் இன்னும் சேர்க்கப்படவில்லை.</p>';
+          return;
+        }
+
+        const monthDates = year === 2027 ? calendarDates[month] : calendarDates2028[month];
+        const entries = (monthDates || []).map(([day]) => ({
+          date: new Date(year, month - 1, day, 12),
+        }));
+
+        results.innerHTML = `
+          <h3 style="color:#f5d77a">${monthNames[month - 1]} ${year} – திருமண முகூர்த்த நாட்கள் (${entries.length})</h3>
+          <div style="display:grid;grid-template-columns:1fr;gap:12px">
+            ${entries.map((item, i) => `
+              <button type="button" data-muhurtham-date="${i}" style="width:100%;text-align:left;padding:18px;border:1px solid #ddd;border-radius:17px;background:#fff;color:#111;box-shadow:0 2px 5px #0002">
+                <div style="display:flex;justify-content:space-between;align-items:center">
+                  <strong style="color:#e77b28;font-size:20px">💍 திருமண முகூர்த்த நாள்</strong>
+                  <span style="font-size:27px;color:#111">›</span>
+                </div>
+                <div style="font-size:18px;font-weight:bold;margin-top:12px">${item.date.toLocaleDateString('ta-IN', {day:'2-digit',month:'long',year:'numeric',weekday:'long'})}</div>
+              </button>
+            `).join('')}
+          </div>
+          <p style="font-size:12px;margin-top:12px;color:#f5d77a">ஆதாரம்: ${year === 2027 ? 'Tamil Daily Calendar 2027' : 'Vaani Panchangam 2027–28 (வாக்கிய முறை)'}. இறுதி முகூர்த்த நேரத்தை ஜோதிடரிடம் உறுதிப்படுத்தவும்.</p>
+        `;
+
+        results.querySelectorAll('[data-muhurtham-date]').forEach(dateButton => {
+          dateButton.addEventListener('click', () => {
+            const item = entries[Number(dateButton.dataset.muhurthamDate)];
+            const existing = dateButton.nextElementSibling;
+        if (existing && existing.classList.contains('muhurtham-inline-details')) {
+          existing.remove();
+          return;
+        }
+
+        results.querySelectorAll('.muhurtham-inline-details').forEach(el => el.remove());
+
+        const inlineDetails = document.createElement('div');
+        inlineDetails.className = 'muhurtham-inline-details';
+        inlineDetails.style.cssText = 'padding:16px;margin-top:-4px;background:#fff8e6;border:1px solid #d8b65e;border-radius:0 0 16px 16px;color:#174a37;line-height:1.9;font-size:16px';
+
+        const locationData = window.spiritualCalendarData;
+        const observer = new Observer(locationData.latitude, locationData.longitude, 6);
+        const dayPanchangam = getPanchangam(item.date, observer, { timezoneOffset: 330 });
+        const sunriseMs = new Date(dayPanchangam.sunrise).getTime();
+        const sunriseItem = items => (items || []).find(x =>
+          x.startTime.getTime() <= sunriseMs && sunriseMs < x.endTime.getTime()
+        ) || (items || [])[0];
+
+        const tithi = sunriseItem(dayPanchangam.tithis);
+        const nakshatra = sunriseItem(dayPanchangam.nakshatras);
+        const tamilSolarMasa = ['சித்திரை','வைகாசி','ஆனி','ஆடி','ஆவணி','புரட்டாசி','ஐப்பசி','கார்த்திகை','மார்கழி','தை','மாசி','பங்குனி'];
+        const searchStart = new Date(item.date);
+        searchStart.setDate(searchStart.getDate() - 40);
+        const searchEnd = new Date(item.date);
+        searchEnd.setDate(searchEnd.getDate() + 1);
+        const sankrantis = findSankrantisInRange(searchStart, searchEnd);
+        const currentSankranti = sankrantis.filter(x => x.rashi === dayPanchangam.sunRashi.index).at(-1);
+        let tamilDateText = 'கணக்கிட முடியவில்லை';
+        let tamilMonthText = tamilSolarMasa[dayPanchangam.sunRashi.index] || '-';
+
+        if (currentSankranti) {
+          const ingressLocal = new Date(currentSankranti.exactTime.getTime() + 330 * 60000);
+          const localDateKey = d => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+          const tamilDateNumber = Math.floor((localDateKey(item.date) -
+            Date.UTC(ingressLocal.getUTCFullYear(), ingressLocal.getUTCMonth(), ingressLocal.getUTCDate())) / 86400000) + 1;
+          tamilDateText = `${tamilDateNumber} ஆம் தேதி`;
+        }
+
+        const weekday = item.date.toLocaleDateString('ta-IN', { weekday: 'long' });
+        const paksha = dayPanchangam.paksha === 'Shukla' ? 'வளர்பிறை' : 'தேய்பிறை';
+        const tithiText = tithi ? (getTamilTithi(tithi)) : 'தகவல் இல்லை';
+        const nakshatraText = nakshatra ? (tamilNakshatra[nakshatra.name] || nakshatra.name) : 'தகவல் இல்லை';
+
+        inlineDetails.innerHTML = `
+          <h3 style="color:#d90070;margin:0 0 12px">💍 ${item.date.toLocaleDateString('ta-IN', {dateStyle:'full'})}</h3>
+          <p><strong>தமிழ் மாதம்:</strong> ${tamilMonthText} – ${tamilDateText}</p>
+          <p><strong>கிழமை:</strong> ${weekday}</p>
+          <p><strong>பிறை:</strong> ${paksha}</p>
+          <p><strong>திதி:</strong> ${tithiText}</p>
+          <p><strong>நட்சத்திரம்:</strong> ${nakshatraText}</p>
+          
+          <p><strong>லக்னம்:</strong> ஜோதிடர் மூலம் உறுதிப்படுத்த வேண்டும்</p>
+          <div style="margin-top:14px;padding:12px;background:#174a37;color:#fff;border-radius:12px;text-align:center;font-size:14px">
+            திதி மற்றும் நட்சத்திரம் தேர்ந்தெடுத்த இடத்தின் பஞ்சாங்கக் கணக்கீட்டின் அடிப்படையில் காட்டப்படுகின்றன.
+          </div>
+        `;
+        dateButton.insertAdjacentElement('afterend', inlineDetails);
+          });
+        });
+      });
     });
   }
-
 
   if (index === 5) {
     const yearSelect = page.querySelector('#vastuYear');
