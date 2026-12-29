@@ -39,6 +39,12 @@ const getTamilTithi = value => {
 }
 
 const tamilNakshatra = {
+  'Purva Phalguni':'பூரம்',
+  'Uttara Phalguni':'உத்திரம்',
+  'Purva Ashadha':'பூராடம்',
+  'Uttara Ashadha':'உத்திராடம்',
+  'Purva Bhadrapada':'பூரட்டாதி',
+  'Uttara Bhadrapada':'உத்திரட்டாதி',
   Ashwini:'அஸ்வினி', Bharani:'பரணி', Krittika:'கார்த்திகை',
   Rohini:'ரோகிணி', Mrigashira:'மிருகசீரிடம்',
   Ardra:'திருவாதிரை', Punarvasu:'புனர்பூசம்',
@@ -580,9 +586,12 @@ window.spiritualCalendarData = {
 
 
 <section id="agathiyarLibrary" class="main-services" style="margin-top:24px;padding:16px;background:linear-gradient(145deg,#173522,#24563d);border:1px solid #d8b65e;border-radius:18px;color:#fff">
-  <h2 style="text-align:center;color:#f5d77a;margin:5px 0 8px">📚 அகத்தியர் ஆன்மீக நூலகம்</h2>
-  <p style="text-align:center;color:#f8e9bd;margin:0 0 16px">19 சித்தர் நூல்கள் • இணையமின்றியும் வாசிக்கலாம்</p>
-  <input id="agathiyarBookSearch" type="search" placeholder="🔍 புத்தகத்தின் பெயரைத் தேடுங்கள்..." style="box-sizing:border-box;width:100%;padding:13px;border:1px solid #d8b65e;border-radius:10px;margin-bottom:14px;font-size:15px">
+  <h2 style="text-align:center;color:#f5d77a;margin:5px 0 14px;line-height:1.5">
+  <span style="display:block;font-size:30px;font-weight:900">அகத்தியர்</span>
+  <span style="display:block;font-size:19px;font-weight:400">ஆன்மீக நூலகம்</span>
+</h2>
+  
+
   <div id="agathiyarBookList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px"></div>
 </section>
 \n<section id="tamilTemplesHistory" class="main-services" style="margin-top:24px;padding:16px;background:linear-gradient(145deg,#173522,#24563d);border:1px solid #d8b65e;border-radius:18px;color:#fff">
@@ -1680,7 +1689,7 @@ document.addEventListener('click', function(e) {
     document.querySelectorAll('#marriagePage, #kundliPage, #rasiPage, #dailyPanchangPage, #vastuDaysPage, #monthlyCalendarPage').forEach(el => {
       el.style.display = 'none';
     });
-    document.querySelector('#astrologyServices').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 });
 
@@ -1816,7 +1825,7 @@ document.addEventListener('click', function(e) {
     {
       title: 'சுப முகூர்த்தம்',
       content: `
-        <h3>💍 திருமண சுப முகூர்த்தம்</h3>
+        <h3><img src="/assets/spiritual-icons/thiruneeru-thali.png" style="width:32px;height:32px;object-fit:contain;vertical-align:middle"> திருமண சுப முகூர்த்தம்</h3>
         <p>திருமணத்திற்கான பஞ்சாங்க விவரங்களை ஆண்டு மற்றும் மாத வாரியாகப் பார்க்கலாம்.</p>
         <label style="display:block;margin:14px 0 8px;color:#222;font-size:17px;font-weight:bold">ஆண்டைத் தேர்வு செய்யவும்</label>
         <select id="muhurthamYear" style="width:100%;padding:15px;border:1px solid #bbb;border-radius:28px;background:#fff;color:#222;font-size:19px">
@@ -2008,11 +2017,11 @@ document.addEventListener('click', function(e) {
         ${[
           ['🏛️','அரசு விடுமுறை நாட்கள்','government'],
           ['🎉','பண்டிகை நாட்கள்','festival'],
-          ['💍','முகூர்த்த நாட்கள்','muhurtham'],
+          ['<img src="/assets/spiritual-icons/thiruneeru-thali.png" style="width:30px;height:30px;object-fit:contain;vertical-align:middle">','முகூர்த்த நாட்கள்','muhurtham'],
           ['🪔','விரத நாட்கள்','viratham']
         ].map(([icon,name,key]) => `
           <button type="button" data-important-day="${key}" style="width:100%;padding:20px;text-align:left;background:linear-gradient(90deg,#123e2c,#1c6345);color:#f5d77a;border:1px solid #d8b65e;border-radius:14px;font-size:19px;font-weight:bold">
-            ${icon}　${name}　　›
+            ${key === "muhurtham" ? '<img src="/assets/spiritual-icons/thiruneeru-thali.png" style="width:34px;height:34px;object-fit:contain;vertical-align:middle;margin-right:12px">' : icon}　${name}　　›
           </button>
         `).join('')}
       </div>
@@ -2021,7 +2030,10 @@ document.addEventListener('click', function(e) {
     document.body.appendChild(page);
 
 
-    page.querySelector('#spiritualHomeButton').addEventListener('click', () => page.remove());
+    page.querySelector('#spiritualHomeButton').addEventListener('click', () => {
+    page.remove();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
     page.querySelectorAll('[data-important-day]').forEach(button => {
       button.addEventListener('click', () => {
         const names = {
@@ -2386,7 +2398,7 @@ document.addEventListener('click', function(e) {
             ${entries.map((item, i) => `
               <button type="button" data-muhurtham-date="${i}" style="width:100%;text-align:left;padding:18px;border:1px solid #ddd;border-radius:17px;background:#fff;color:#111;box-shadow:0 2px 5px #0002">
                 <div style="display:flex;justify-content:space-between;align-items:center">
-                  <strong style="color:#e77b28;font-size:20px">💍 திருமண முகூர்த்த நாள்</strong>
+                  <strong style="color:#e77b28;font-size:20px"><img src="/assets/spiritual-icons/thiruneeru-thali.png" style="width:30px;height:30px;object-fit:contain;vertical-align:middle;margin-right:8px"> திருமண முகூர்த்த நாள்</strong>
                   <span style="font-size:27px;color:#111">›</span>
                 </div>
                 <div style="font-size:18px;font-weight:bold;margin-top:12px">${item.date.toLocaleDateString('ta-IN', {day:'2-digit',month:'long',year:'numeric',weekday:'long'})}</div>
@@ -2650,7 +2662,10 @@ document.addEventListener('click', function(e) {
     });
   }
 
-  page.querySelector('#spiritualHomeButton').addEventListener('click', () => page.remove());
+  page.querySelector('#spiritualHomeButton').addEventListener('click', () => {
+    page.remove();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
 });
 
 
@@ -2662,18 +2677,18 @@ document.addEventListener('click', function(e) {
     "அகத்தியர் 2000 பாகம் 3.pdf",
     "அகத்தியர் அருளிய அறுபத்தி நாலு சித்துக்கள்.pdf",
     "அகத்தியர் தைல முறைகள்.pdf",
-    "அகத்தியர்.pdf",
+    
     "அகத்தியர்_அந்தரங்க_தீட்சா_விதி.pdf",
-    "அகத்தியர்_இடைப்பாகம்_நானூறு_பாகம்_ஓன்று.pdf",
+    
     "அகத்தியர்_கற்ப_தீட்சை.pdf",
-    "அகத்தியர்_தற்கசாத்திரம்_வேறு_பிரதி.pdf",
+    
     "அகத்தியர்_பன்னிருகாண்டம்_இருநூறு.pdf",
     "அகத்தியர்_பன்னீராயிரம்_தொகுப்பு.pdf",
     "அகத்தியர்_பரிபூரணம்.pdf",
-    "அகத்தியர்_பாலவாகடம்_முன்னூறு.pdf",
+    
     "அகத்தியர்_பூரண_சூத்திரம்_இருநூற்றிப்பதினாறு_வேறு_பதிப்பு.pdf",
-    "அகத்தியர்_யாலநிகண்டு.pdf",
-    "அகத்தியர்_வைத்திய_இரத்தினச்சுருக்கம்_வேறு_பிரதி.pdf",
+    
+    
     "ஏழு_நூற்றொகுதி_கோரக்கர்.pdf",
     "கோரக்கர் அருளிய ரவிமேகலை 75.pdf"
   ];
@@ -2703,7 +2718,7 @@ document.addEventListener('click', function(e) {
       );
       list.innerHTML = filtered.length ? filtered.map(file => `
         <article style="padding:15px 10px;text-align:center;background:linear-gradient(145deg,#fff9e8,#f2dfae);border:1px solid #d8b65e;border-radius:13px;color:#173522;box-shadow:0 3px 8px #10271955">
-          <div style="font-size:35px;margin-bottom:7px">📕</div>
+          <div style="font-size:46px;margin-bottom:12px;filter:drop-shadow(0 4px 5px #8b6b25)">📚</div>
           <h3 style="font-size:14px;line-height:1.6;min-height:48px;margin:5px 0 10px">${file.replace(/\.pdf$/i,"").replaceAll("_"," ")}</h3>
           <button type="button" data-library-file="${encodeURIComponent(file)}" style="width:100%;padding:10px;background:#174a37;color:#f5d77a;border:1px solid #d8b65e;border-radius:9px;font-weight:bold">📖 படிக்க</button>
         </article>
@@ -2711,7 +2726,7 @@ document.addEventListener('click', function(e) {
     };
 
     draw("");
-    document.getElementById("agathiyarBookSearch")?.addEventListener("input", e => draw(e.target.value));
+  
   };
 
   const openReader = async encodedFile => {
