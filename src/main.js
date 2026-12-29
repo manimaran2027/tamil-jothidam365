@@ -410,9 +410,18 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
         [[0, 1], [4, 5]],
         [[1, 2], [5, 6]]
       ][selectedDate.getDay()]
-      return slots.map(([a, b]) =>
-        `${formatTime(new Date(sunriseMs + a * segment))} - ${formatTime(new Date(sunriseMs + b * segment))}`
-      )
+      return slots.map(([a, b]) => {
+        const startDate = new Date(sunriseMs + a * segment)
+        const endDate = new Date(sunriseMs + b * segment)
+        const fmt = d => d.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', hour12:true, timeZone:'Asia/Kolkata'}).toUpperCase()
+        const start = fmt(startDate)
+        const end = fmt(endDate)
+        const startPeriod = start.slice(-2)
+        const endPeriod = end.slice(-2)
+        return startPeriod === endPeriod
+          ? `${start.slice(0,-3).trim()} - ${end}`
+          : `${start} - ${end}`
+      })
     })()
 
   const dateValue = selectedDate.getFullYear() + '-' +
@@ -483,22 +492,22 @@ window.spiritualCalendarData = {
 
 
     app.innerHTML = `
-      <header>
-        <div class="brand"><span class="brand-lamp">🪔</span><span class="brand-name">நட்சத்திரா காலண்டர்</span></div>
-        <div class="sub">உங்கள் தினசரி ஆன்மிக வழிகாட்டி</div>
-      </header>
+      <header class="home-header">
+<div class="brand"><span class="brand-lamp"><img src="/assets/spiritual-icons/natchathira-diya-logo.png" alt="தீப லோகோ"></span><span class="brand-name">நட்சத்திரா காலண்டர்</span></div>
+<nav class="home-header-actions">
+<button type="button" aria-label="தேடல்">⌕</button>
+<button type="button" aria-label="நினைவூட்டல்">◷</button>
+<button type="button" aria-label="அறிவிப்புகள்">♧</button>
+<button type="button" aria-label="சுயவிவரம்">♙</button>
+</nav>
+</header>
       <main>
-        <section class="hero">
-          <p>இன்றைய நாள்</p>
-          <h1 id="today"></h1>
-          <div>தமிழ் பஞ்சாங்கம்</div>
+        <section class="hero" data-open-page="dailyPanchangPage">
+          <h1 id="today" style="cursor:pointer"></h1>
+          <div id="todayTamilDate" style="display:block!important;visibility:visible!important;opacity:1!important;color:#fff2bd;font-size:21px;font-weight:800;margin-top:12px;text-align:center;text-shadow:0 2px 5px #173522"></div>
           <p>📍 ${place}</p>
           <button id="gpsButton">📍 இருப்பிடத்தைப் புதுப்பிக்க</button>
-          <div style="margin-top:12px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap">
-            <button id="prevDate">◀ முந்தைய நாள்</button>
-            <input id="datePicker" type="date" value="${dateValue}">
-            <button id="nextDate">அடுத்த நாள் ▶</button>
-          </div>
+
         </section>
         
 
@@ -536,92 +545,349 @@ window.spiritualCalendarData = {
 
 
 
-<section id="spiritualServices" style="margin:20px 0;padding:18px;background:#fffdf5;color:#173522;border:1px solid #d8b65e;border-radius:18px">
-<h2 class="section-heading spiritual-heading">🙏 ஆன்மிக தகவல்கள்</h2>
-<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 8px;text-align:center;align-items:start;grid-auto-rows:1fr">
-${[
-['today-panchangam-3d.png','இன்றைய பஞ்சாங்கம்'],
-['rahu-kuligai-yamagandam-3d.png','ராகு, குளிகை, எமகண்டம்'],
-['gowri-panchangam-3d.png','கௌரி பஞ்சாங்கம்'],
-['planetary-hora-3d.png','கிரக ஓரைகளின் காலம்'],
-['kari-days-3d.png','கரி நாட்கள், அஷ்டமி, நவமி மற்றும் தசமி'],
-['vastu-days-3d.png','வாஸ்து நாட்கள்'],
-['subha-muhurtham-3d.png','சுப முகூர்த்தம்'],
-['pancha-pakshi-3d.png','பஞ்ச பட்சி சாஸ்திரம் / கணக்கீடு'],
+<section id="spiritualServices" class="main-services">
 
-['numerology-3d.png','எண் கணிதம்'],
-['dhanishta-panchami-3d.png','தனிஷ்டா பஞ்சமி (திதி / அடைப்பு)'],
-['stories-articles-3d.png','கதைகள் / கட்டுரைகள்'],
-['astrologer-posts-3d.png','ஜோதிடர் பதிவுகள்']
-].map(([image,name],i)=>`
-<button data-spiritual-page="${i}" style="border:0;background:transparent;color:#173522;display:flex;flex-direction:column;align-items:center;width:100%;padding:5px 2px;font-size:14px;line-height:1.4;font-weight:bold;white-space:normal">
-<img src="/assets/spiritual-icons/${image}" alt="" style="display:block;width:90px;height:90px;object-fit:cover;border-radius:18px;border:2px solid #d8b65e;box-shadow:0 4px 10px #0003;margin:0 auto 8px">
+<div class="main-service-grid">
+<button data-spiritual-page="0"><span><img src="/assets/spiritual-icons/today-calendar-rectangle.png" alt=""></span><b>நாள் காட்டி</b></button>
+<button id="homeMonthButton" onclick="document.getElementById('monthlyCalendarToggle').click()"><span><img src="/assets/spiritual-icons/monthly-calendar-rectangle.png" alt=""></span><b>மாத காலண்டர்</b></button>
+<button data-open-page="rasiPage"><span><img src="/assets/spiritual-icons/rasi-palangal-rectangle.png" alt=""></span><b>ராசி பலன்கள்</b></button>
+<button data-spiritual-page="4"><span><img src="/assets/spiritual-icons/mukkiya-dhinangal-rectangle.png" alt=""></span><b>முக்கிய தினங்கள்</b></button>
+<button data-open-page="marriagePage"><span><img src="/assets/spiritual-icons/marriage-matching-rectangle.png" alt=""></span><b>திருமணப் பொருத்தம்</b></button>
 
-</button>`).join('')}
+<button data-open-page="kundliPage"><span><img src="/assets/spiritual-icons/jathagam-rectangle.png" alt=""></span><b>ஜாதகம் கணிக்க</b></button>
+<button data-open-page="vastuDaysPage"><span><img src="/assets/spiritual-icons/vastu-rectangle.png" alt=""></span><b>வாஸ்து பூமி</b></button>
+<button data-spiritual-page="12"><span><img src="/assets/spiritual-icons/numerology-rectangle.png" alt=""></span><b>எண் கணிதம்</b></button>
 </div>
 </section>
 
-<section id="astrologyServices" style="margin:20px 0;padding:18px;background:#fffdf5;color:#173522;border-radius:18px;border:1px solid #d8b65e">
-<h2 class="section-heading astrology-heading">🔱 ஜோதிட சேவைகள்</h2>
-<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
-<button data-open-page="kundliPage" style="background:#263d75;color:white;border:0;border-radius:14px;padding:20px 8px;font-size:17px;font-weight:bold">
-<img src="/assets/jothida-icons/jathagam-3d.png" alt="ஜாதகம்" class="jothida-3d-icon">
-
-</button>
-<button data-open-page="marriagePage" style="background:#a52d55;color:white;border:0;border-radius:14px;padding:20px 8px;font-size:17px;font-weight:bold">
-<img src="/assets/jothida-icons/thirumana-porutham-3d.png" alt="திருமணப் பொருத்தம்" class="jothida-3d-icon">
-
-</button>
-<button data-open-page="rasiPage" style="background:#176044;color:white;border:0;border-radius:14px;padding:12px 5px;font-size:17px;font-weight:bold">
-<img src="/assets/jothida-icons/rasi-icon-design-1.png" alt="12 ராசி பலன்கள்" class="jothida-3d-icon">
-
-</button>
-</div>
+<section id="oldSpiritualServices" class="main-services">
+  <h2 class="section-heading">🙏 ஆன்மிகத் தகவல்கள்</h2>
+  <div class="main-service-grid">
+    <button data-spiritual-page="0"><span><img src="/assets/spiritual-icons/today-panchangam-final.png" alt=""></span><b>இன்றைய பஞ்சாங்கம்</b></button>
+    <button data-spiritual-page="1"><span><img src="/assets/spiritual-icons/rahu-kuligai-yamagandam-3d.png" alt=""></span><b>ராகு, குளிகை, எமகண்டம்</b></button>
+    <button data-spiritual-page="2"><span><img src="/assets/spiritual-icons/gowri-panchangam-3d.png" alt=""></span><b>கௌரி பஞ்சாங்கம்</b></button>
+    <button data-spiritual-page="3"><span><img src="/assets/spiritual-icons/planetary-hora-3d.png" alt=""></span><b>கிரக ஓரைகள்</b></button>
+    <button data-spiritual-page="13"><span><img src="/assets/spiritual-icons/kari-days-3d.png" alt=""></span><b>கரி நாட்கள், அஷ்டமி, நவமி மற்றும் தசமி</b></button>
+    <button data-spiritual-page="5"><span><img src="/assets/spiritual-icons/manaiyadi-shastram-3d.png" alt="மனையடி சாஸ்திரம்"></span><b>மனையடி சாஸ்திரம்</b></button>
+    <button data-spiritual-page="6"><span><img src="/assets/spiritual-icons/subha-muhurtham-new.png" alt=""></span><b>சுப முகூர்த்தம்</b></button>
+    <button data-spiritual-page="7"><span><img src="/assets/spiritual-icons/pancha-pakshi-3d.png" alt=""></span><b>பஞ்ச பட்சி சாஸ்திரம்</b></button>
+    <button data-spiritual-page="8"><span><img src="/assets/spiritual-icons/palli-fall.png" alt=""></span><b>பல்லி விழும் பலன்</b></button>
+    <button data-spiritual-page="9"><span><img src="/assets/spiritual-icons/dhanishta-panchami-3d.png" alt=""></span><b>தனிஷ்டா பஞ்சமி</b></button>
+    <button data-spiritual-page="10"><span><img src="/assets/spiritual-icons/stories-articles-3d.png" alt=""></span><b>ஆன்மிகக் கதைகள்</b></button>
+    <button data-spiritual-page="11"><span><img src="/assets/spiritual-icons/astrologer-posts-3d.png" alt=""></span><b>ஜோதிடர் பதிவுகள்</b></button>
+  </div>
 </section>
 
+
+<section id="agathiyarLibrary" class="main-services" style="margin-top:24px;padding:16px;background:linear-gradient(145deg,#173522,#24563d);border:1px solid #d8b65e;border-radius:18px;color:#fff">
+  <h2 style="text-align:center;color:#f5d77a;margin:5px 0 8px">📚 அகத்தியர் ஆன்மீக நூலகம்</h2>
+  <p style="text-align:center;color:#f8e9bd;margin:0 0 16px">19 சித்தர் நூல்கள் • இணையமின்றியும் வாசிக்கலாம்</p>
+  <input id="agathiyarBookSearch" type="search" placeholder="🔍 புத்தகத்தின் பெயரைத் தேடுங்கள்..." style="box-sizing:border-box;width:100%;padding:13px;border:1px solid #d8b65e;border-radius:10px;margin-bottom:14px;font-size:15px">
+  <div id="agathiyarBookList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px"></div>
+</section>
+\n<section id="tamilTemplesHistory" class="main-services" style="margin-top:24px;padding:16px;background:linear-gradient(145deg,#173522,#24563d);border:1px solid #d8b65e;border-radius:18px;color:#fff">
+  <h2 style="text-align:center;color:#f5d77a;margin:5px 0 18px">தமிழ்நாட்டுத் திருத்தலங்கள் – வரலாறு</h2>
+
+  <div style="display:grid;gap:12px">
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">மதுரை மீனாட்சி சுந்தரேஸ்வரர் திருக்கோயில் – மதுரை</summary>
+      <img src="/assets/temples/meenakshi-madurai.jpg" alt="மதுரை மீனாட்சி அம்மன் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்:</b> சுந்தரேஸ்வரர். <b>அம்மன்:</b> மீனாட்சி அம்மன்.</p>
+      <p>மதுரையின் அடையாளமாக விளங்கும் இத்திருத்தலம் பாண்டியர் காலத்திலிருந்தே சிறப்புப் பெற்றது. மீனாட்சி அம்மன் தடாதகைப் பிராட்டியாக அவதரித்ததாகவும், பின்னர் சுந்தரேஸ்வரரைத் திருமணம் செய்ததாகவும் தலபுராணம் கூறுகிறது. இந்தத் திருக்கல்யாண நிகழ்வு இன்றும் சித்திரைத் திருவிழாவின் முக்கிய நிகழ்வாகக் கொண்டாடப்படுகிறது.</p>
+      <p>உயர்ந்த கோபுரங்கள், சிற்பங்கள், பொற்றாமரைக் குளம், ஆயிரங்கால் மண்டபம் ஆகியவை இக்கோயிலின் சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">பெருவுடையார் திருக்கோயில் – தஞ்சாவூர்</summary>
+      <img src="/assets/temples/thanjavur-periya-kovil.jpg" alt="தஞ்சைப் பெருவுடையார் கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்:</b> பிரகதீஸ்வரர் / பெருவுடையார்.</p>
+      <p>சோழப் பேரரசர் முதலாம் இராஜராஜ சோழனால் கி.பி. 11ஆம் நூற்றாண்டின் தொடக்கத்தில் கட்டப்பட்ட மாபெரும் சிவாலயம் இது. இராஜராஜேச்சரம் என்றும் தஞ்சைப் பெரிய கோயில் என்றும் அழைக்கப்படுகிறது. சோழர்களின் ஆட்சித்திறன், கலைநயம், கட்டிடப் பொறியியல் திறன் ஆகியவற்றை எடுத்துக்காட்டும் வரலாற்றுச் சின்னமாக விளங்குகிறது.</p>
+      <p>கருங்கல்லால் அமைந்த உயரமான விமானம், பெரிய நந்தி, கல்வெட்டுகள் மற்றும் சோழர் கால ஓவியங்கள் இதன் சிறப்புகள். யுனெஸ்கோவின் பெரிய வாழும் சோழர் கோயில்கள் உலகப் பாரம்பரியத் தொகுப்பில் இடம்பெற்றுள்ளது.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">இராமநாதசுவாமி திருக்கோயில் – இராமேஸ்வரம்</summary>
+      <img src="/assets/temples/rameswaram-ramanathaswamy.jpg" alt="இராமேஸ்வரம் இராமநாதசுவாமி திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்:</b> இராமநாதசுவாமி. <b>அம்மன்:</b> பர்வதவர்த்தினி.</p>
+      <p>இராமாயண மரபுடன் தொடர்புடைய புனிதத் தலமாக இராமேஸ்வரம் போற்றப்படுகிறது. இராவணனை வென்ற பின்னர் இராமர் சிவபெருமானை வழிபட்டதாகத் தலபுராண மரபு கூறுகிறது. இத்தலம் பன்னிரண்டு ஜோதிர்லிங்கத் தலங்களில் ஒன்றாகவும் போற்றப்படுகிறது.</p>
+      <p>தற்போதைய கோயில் அமைப்பு பல நூற்றாண்டுகளாகப் பாண்டியர் மற்றும் சேதுபதி மன்னர்களின் திருப்பணிகளால் வளர்ந்தது. நீண்ட அழகிய தூண்மண்டபங்கள், 22 தீர்த்தக் கிணறுகள் ஆகியவை இத்தலத்தின் சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">தில்லை நடராஜர் திருக்கோயில் – சிதம்பரம்</summary>
+      <img src="/assets/temples/chidambaram-nataraja.jpg" alt="சிதம்பரம் தில்லை நடராஜர் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்:</b> நடராஜர். <b>அம்மன்:</b> சிவகாமசுந்தரி.</p>
+      <p>சிவபெருமான் ஆனந்தத் தாண்டவம் ஆடும் தலமாகச் சிதம்பரம் போற்றப்படுகிறது. தில்லை வனத்தில் முனிவர்களின் ஆணவத்தை நீக்குவதற்காகச் சிவபெருமான் நடனமாடியதாகத் தலபுராணம் கூறுகிறது. இத்தலம் பஞ்சபூதத் தலங்களில் ஆகாயத் தலமாக விளங்குகிறது.</p>
+      <p>சபைகள், நடராஜரின் திருவுருவம், சிதம்பர ரகசியம், சிற்பங்கள் மற்றும் சைவத் திருமுறைகளுடன் கொண்டுள்ள தொடர்பு ஆகியவை இக்கோயிலின் சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">அருள்மிகு அரங்கநாதசுவாமி திருக்கோயில் – ஸ்ரீரங்கம்</summary>
+      <img src="/assets/temples/srirangam-ranganathaswamy.jpg" alt="ஸ்ரீரங்கம் அரங்கநாதசுவாமி திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்:</b> அரங்கநாதர். <b>தாயார்:</b> ரங்கநாயகி.</p>
+      <p>காவிரி மற்றும் கொள்ளிடம் ஆறுகளுக்கு இடையில் அமைந்துள்ள ஸ்ரீரங்கம், வைணவ மரபில் மிக முக்கியமான திருத்தலமாகும். 108 திவ்ய தேசங்களில் முதன்மையானதாகப் போற்றப்படும் இத்தலத்தில் திருமால் ஆதிசேஷன் மீது பள்ளிகொண்ட கோலத்தில் அருள்பாலிக்கிறார்.</p>
+      <p>சோழர், பாண்டியர், ஹொய்சாளர், விஜயநகர மன்னர்கள் உள்ளிட்ட பல அரச மரபுகளின் திருப்பணிகளால் கோயில் வளர்ச்சி பெற்றது. பல பிரகாரங்கள், ராஜகோபுரம், சிற்ப மண்டபங்கள் மற்றும் வைகுண்ட ஏகாதசி விழா ஆகியவை சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">கடற்கரைக் கோயில் – மாமல்லபுரம்</summary>
+      <img src="/assets/temples/mahabalipuram.jpg" alt="மாமல்லபுரம் கடற்கரைக் கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>தெய்வங்கள்:</b> சிவபெருமான் மற்றும் திருமால் தொடர்புடைய சன்னதிகள்.</p>
+      <p>பல்லவர் காலக் கட்டிடக்கலைக்குச் சிறந்த எடுத்துக்காட்டாக விளங்கும் கடற்கரைக் கோயில் கி.பி. 7–8ஆம் நூற்றாண்டைச் சேர்ந்தது. இரண்டாம் நரசிம்மவர்மன் எனப்படும் ராஜசிம்ம பல்லவன் காலத்துடன் இக்கோயில் தொடர்புபடுத்தப்படுகிறது.</p>
+      <p>கடற்கரையை ஒட்டி அமைந்துள்ள கற்கோயில், பல்லவர் சிற்பக்கலை, கற்சிற்பங்கள் மற்றும் கடல் பின்னணியிலான கட்டிட அமைப்பு ஆகியவற்றால் புகழ்பெற்றது. மாமல்லபுரத்தின் நினைவுச் சின்னங்கள் யுனெஸ்கோ உலகப் பாரம்பரியப் பட்டியலில் இடம்பெற்றுள்ளன.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">காஞ்சி ஏகாம்பரநாதர் திருக்கோயில் – காஞ்சிபுரம்</summary>
+      <img src="/assets/temples/kanchipuram-ekambareswarar.jpg" alt="காஞ்சி ஏகாம்பரநாதர் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்:</b> ஏகாம்பரநாதர். <b>அம்மன்:</b> ஏலவார்குழலி.</p>
+      <p>காஞ்சிபுரத்தின் புகழ்பெற்ற சிவத்தலங்களில் ஒன்றான இக்கோயில் பஞ்சபூதத் தலங்களில் நிலத்திற்குரிய தலமாகப் போற்றப்படுகிறது. பார்வதி தேவி மண்ணால் சிவலிங்கம் அமைத்து வழிபட்டதாகத் தலபுராணம் கூறுகிறது. கம்பை ஆற்றின் வெள்ளத்திலிருந்து அந்த லிங்கத்தைத் தழுவிப் பாதுகாத்ததாகவும் ஐதீகம் உள்ளது.</p>
+      <p>பல்லவர், சோழர், விஜயநகர மன்னர்கள் காலங்களில் கோயில் விரிவாக்கம் மற்றும் திருப்பணிகள் நடைபெற்றன. பழமையான மாமரமும் உயரமான ராஜகோபுரமும் இத்தலத்தின் சிறப்புகளாகும்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">அருணாசலேஸ்வரர் திருக்கோயில் – திருவண்ணாமலை</summary>
+      <img src="/assets/temples/thiruvannamalai-arunachaleswarar.jpg" alt="திருவண்ணாமலை அருணாசலேஸ்வரர் திருக்கோயில் ராஜகோபுரம்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்:</b> அருணாசலேஸ்வரர். <b>அம்மன்:</b> உண்ணாமுலை அம்மன்.</p>
+      <p>பஞ்சபூதத் தலங்களில் அக்னித் தலமாக விளங்கும் திருவண்ணாமலை, சிவபெருமான் ஜோதி வடிவில் தோன்றிய தலமாகத் தலபுராணத்தில் போற்றப்படுகிறது. பிரம்மாவுக்கும் திருமாலுக்கும் தமது அடிமுடியைக் காண முடியாதபடி சிவபெருமான் ஜோதி ஸ்தம்பமாக நின்றதாகப் புராண மரபு கூறுகிறது.</p>
+      <p>அண்ணாமலையார் கோயில் பல அரச மரபுகளின் திருப்பணிகளால் வளர்ந்தது. கார்த்திகை தீபத் திருவிழா, மலை உச்சியில் ஏற்றப்படும் மகாதீபம் மற்றும் கிரிவலம் ஆகியவை இத்தலத்தின் முக்கியச் சிறப்புகளாகும்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">தண்டாயுதபாணி சுவாமி திருக்கோயில் – பழனி</summary>
+      <img src="/assets/temples/palani-murugan.jpg" alt="பழனி தண்டாயுதபாணி சுவாமி திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்:</b> தண்டாயுதபாணி சுவாமி.</p>
+      <p>முருகப்பெருமானின் அறுபடை வீடுகளில் மூன்றாவது படைவீடாகப் பழனி போற்றப்படுகிறது. ஞானப்பழம் தொடர்பான புராண நிகழ்வுக்குப் பின்னர் முருகப்பெருமான் பழனி மலையில் ஆண்டியாகக் குடிகொண்டதாக மரபு கூறுகிறது. அவ்வையாருடன் தொடர்புடைய ஞான மரபுகளும் இத்தலத்தின் கதைகளில் இடம்பெறுகின்றன.</p>
+      <p>போகர் சித்தர் நவபாஷாணத்தால் முருகன் திருவுருவத்தை உருவாக்கியதாகப் பாரம்பரிய நம்பிக்கை உள்ளது. தைப்பூசம், பங்குனி உத்திரம், கந்த சஷ்டி ஆகிய விழாக்கள் சிறப்பாகக் கொண்டாடப்படுகின்றன.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">சுப்பிரமணிய சுவாமி திருக்கோயில் – திருச்செந்தூர்</summary>
+      <img src="/assets/temples/thiruchendur-murugan.jpg" alt="திருச்செந்தூர் சுப்பிரமணிய சுவாமி திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்:</b> சுப்பிரமணிய சுவாமி.</p>
+      <p>முருகப்பெருமானின் அறுபடை வீடுகளில் இரண்டாவது படைவீடாகத் திருச்செந்தூர் விளங்குகிறது. சூரபத்மனை வென்று தேவர்களைக் காத்த பின்னர் முருகப்பெருமான் இத்தலத்தில் அருள்பாலித்ததாகக் கந்தபுராண மரபு கூறுகிறது. இதனால் இத்தலம் செந்திலாண்டவர் திருத்தலம் என்றும் அழைக்கப்படுகிறது.</p>
+      <p>கடற்கரையை ஒட்டி அமைந்துள்ள கோயில், சூரசம்ஹாரத் திருவிழா, கந்த சஷ்டி விரதம் மற்றும் நாழிக்கிணறு தீர்த்தம் ஆகியவற்றால் புகழ்பெற்றது.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">ஜம்புகேஸ்வரர் அகிலாண்டேஸ்வரி திருக்கோயில் – திருவானைக்காவல்</summary>
+      <img src="/assets/temples/thiruvanaikaval-jambukeswarar.jpg" alt="திருவானைக்காவல் ஜம்புகேஸ்வரர் அகிலாண்டேஸ்வரி திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: ஜம்புகேஸ்வரர். அம்மன்: அகிலாண்டேஸ்வரி.</b></p>
+      <p>பஞ்சபூதத் தலங்களில் நீருக்குரிய தலமாகத் திருவானைக்காவல் போற்றப்படுகிறது. இங்குள்ள சிவலிங்கத்தின் அடிப்பகுதியில் நீர் ஊறிக்கொண்டிருப்பது இத்தலத்தின் தனிச்சிறப்பு. ஜம்பு மரத்தின் அடியில் சிவபெருமான் அருள்பாலித்ததாகத் தலபுராணம் கூறுகிறது. கோச்செங்கட் சோழனுடன் தொடர்புடைய பழமையான திருப்பணிகளும் இக்கோயிலின் வரலாற்றில் இடம்பெறுகின்றன.</p>
+      <p>ஐந்து பிரகாரங்கள், அகிலாண்டேஸ்வரி சன்னதி மற்றும் பங்குனி மாதத் திருவிழா ஆகியவை சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">ஆதிகும்பேஸ்வரர் திருக்கோயில் – கும்பகோணம்</summary>
+      <img src="/assets/temples/kumbakonam-adikumbeswarar.jpg" alt="கும்பகோணம் ஆதிகும்பேஸ்வரர் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: ஆதிகும்பேஸ்வரர். அம்மன்: மங்களாம்பிகை.</b></p>
+      <p>பிரளய காலத்தில் பிரம்மதேவர் பாதுகாத்த அமுதம் நிறைந்த கும்பம் இப்பகுதியில் தங்கியதாகவும், சிவபெருமான் அதனை அம்பால் உடைத்து உலக உயிர்கள் மீண்டும் தோன்ற அருளியதாகவும் தலபுராணம் கூறுகிறது. அந்தக் கும்பத்தின் அடிப்படையில் கும்பகோணம் என்ற பெயர் உருவானதாகப் பாரம்பரிய மரபு விளக்குகிறது.</p>
+      <p>மாசி மகாமகம், பெரிய கோபுரம், பல மண்டபங்கள் மற்றும் சைவத் திருமுறைப் பெருமை ஆகியவை இத்தலத்தின் சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">ஐராவதேஸ்வரர் திருக்கோயில் – தாராசுரம்</summary>
+      <img src="/assets/temples/darasuram-airavateswarar.jpg" alt="தாராசுரம் ஐராவதேஸ்வரர் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: ஐராவதேஸ்வரர். அம்மன்: பெரியநாயகி.</b></p>
+      <p>இக்கோயில் இரண்டாம் இராஜராஜ சோழனால் 12ஆம் நூற்றாண்டில் கட்டப்பட்டது. இந்திரனின் வெள்ளை யானையான ஐராவதம் சிவபெருமானை வழிபட்டதாகப் புராண மரபு கூறுவதால் ஐராவதேஸ்வரர் என்ற பெயர் வழங்கப்படுகிறது.</p>
+      <p>தேரைப் போன்ற கட்டிட அமைப்பு, நுணுக்கமான கற்சிற்பங்கள், இசை எழுப்பும் படிக்கட்டுகள் ஆகியவை புகழ்பெற்றவை. பெரிய வாழும் சோழர் கோயில்கள் என்ற யுனெஸ்கோ உலகப் பாரம்பரியத் தொகுப்பில் இடம்பெற்றுள்ளது.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">கங்கைகொண்ட சோழீஸ்வரர் திருக்கோயில் – கங்கைகொண்ட சோழபுரம்</summary>
+      <img src="/assets/temples/gangaikonda-cholapuram.jpg" alt="கங்கைகொண்ட சோழீஸ்வரர் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: கங்கைகொண்ட சோழீஸ்வரர்.</b></p>
+      <p>முதலாம் இராஜேந்திர சோழன் வடஇந்தியப் படையெடுப்பில் பெற்ற வெற்றியை நினைவுகூர்ந்து கங்கைகொண்ட சோழபுரத்தைத் தலைநகரமாக அமைத்தார். கங்கை நீரைக் கொண்டுவந்து புதிய தலைநகரின் பெருமையை நிலைநாட்டியதாக வரலாற்று மரபு கூறுகிறது. அங்கு அவர் இந்தப் பிரம்மாண்ட சிவாலயத்தைக் கட்டினார்.</p>
+      <p>சோழர் கட்டிடக்கலையின் சிறந்த எடுத்துக்காட்டான இக்கோயிலின் விமானம், சிற்பங்கள், கல்வெட்டுகள் மற்றும் சிறப்பான நந்தி ஆகியவை முக்கிய அம்சங்கள். பெரிய வாழும் சோழர் கோயில்கள் உலகப் பாரம்பரியத் தொகுப்பில் இடம்பெற்றுள்ளது.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">ஸ்தாணுமாலயன் திருக்கோயில் – சுசீந்திரம்</summary>
+      <img src="/assets/temples/suchindram-thanumalayan.jpg" alt="சுசீந்திரம் ஸ்தாணுமாலயன் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: ஸ்தாணுமாலயன் – சிவன், விஷ்ணு, பிரம்மா ஆகிய மும்மூர்த்திகளின் ஒருங்கிணைந்த வடிவம்.</b></p>
+      <p>சுசீந்திரம் கன்னியாகுமரி மாவட்டத்தின் பழமையான திருத்தலங்களில் ஒன்றாகும். அனுசுயா தேவியின் கற்பின் பெருமையைச் சோதிக்க மும்மூர்த்திகள் வந்ததாகவும், பின்னர் அவர்கள் ஒரே வடிவில் அருள்பாலித்ததாகவும் தலபுராண மரபு கூறுகிறது.</p>
+      <p>உயரமான கோபுரம், இசைத்தூண்கள், 18 அடி உயர ஆஞ்சநேயர் சிலை மற்றும் சிற்பக்கலைப் பொக்கிஷங்கள் இக்கோயிலின் சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">பகவதி அம்மன் திருக்கோயில் – கன்னியாகுமரி</summary>
+      <img src="/assets/temples/kanyakumari-bhagavathy.jpg" alt="கன்னியாகுமரி பகவதி அம்மன் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: பகவதி அம்மன்.</b></p>
+      <p>இந்தியத் துணைக்கண்டத்தின் தென்கோடியில் அமைந்துள்ள பழமையான சக்தித் திருத்தலமாகக் கன்னியாகுமரி போற்றப்படுகிறது. பாணாசுரனை அழிக்கத் தவமிருந்த கன்னியாகுமரி தேவியின் புராண வரலாறு இத்தலத்துடன் தொடர்புடையது. தேவி கன்னி வடிவில் அருள்பாலிப்பதால் கன்னியாகுமரி என்ற பெயர் வழங்கப்படுகிறது.</p>
+      <p>முக்கடல் சங்கமம், கடற்கரை அமைப்பு, நவராத்திரி விழா மற்றும் அம்மனின் வைர மூக்குத்தி பற்றிய பாரம்பரியக் கதைகள் இத்தலத்தின் சிறப்புகளாகும்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">ஆண்டாள் திருக்கோயில் – ஸ்ரீவில்லிபுத்தூர்</summary>
+      <img src="/assets/temples/srivilliputhur-andal.jpg" alt="ஸ்ரீவில்லிபுத்தூர் ஆண்டாள் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: வடபத்திரசாயி பெருமாள். ஆண்டாள் தனிச் சிறப்புடன் அருள்பாலிக்கிறார்.</b></p>
+      <p>பெரியாழ்வார் துளசி தோட்டத்தில் குழந்தையாகக் கண்டெடுத்து வளர்த்தவரே கோதை நாச்சியார் எனப்படும் ஆண்டாள் என்று வைணவ மரபு கூறுகிறது. ஆண்டாள் திருமாலை மணக்க விரும்பி திருப்பாவை, நாச்சியார் திருமொழி ஆகிய பாசுரங்களைப் பாடினார். இறுதியில் ஸ்ரீரங்கநாதருடன் ஐக்கியமானதாகப் பக்தி மரபு போற்றுகிறது.</p>
+      <p>ஆண்டாள் அவதாரத் தலம், திருப்பாவை மரபு, அழகிய ராஜகோபுரம் மற்றும் ஆடிப்பூரத் திருவிழா ஆகியவை சிறப்புகள். ஸ்ரீவில்லிபுத்தூர் கோபுரம் தமிழ்நாடு அரசின் சின்னத்திலும் இடம்பெற்றுள்ளது.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">கபாலீஸ்வரர் திருக்கோயில் – மயிலாப்பூர், சென்னை</summary>
+      <img src="/assets/temples/kapaleeswarar-mylapore.jpg" alt="மயிலாப்பூர் கபாலீஸ்வரர் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: கபாலீஸ்வரர். அம்மன்: கற்பகாம்பாள்.</b></p>
+      <p>மயிலாப்பூர் பழமையான சைவத் திருத்தலமாகப் போற்றப்படுகிறது. பார்வதி தேவி மயில் வடிவம் ஏற்று சிவபெருமானை வழிபட்டதாகத் தலபுராணம் கூறுகிறது. திருஞானசம்பந்தர் பாடிய தேவாரப் பதிகங்களுடன் இத்தலம் தொடர்புடையது.</p>
+      <p>திராவிடக் கட்டிடக்கலை, உயரமான ராஜகோபுரம், தெப்பக்குளம், பங்குனிப் பெருவிழா மற்றும் அறுபத்து மூவர் திருவிழா ஆகியவை இக்கோயிலின் சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">மாரியம்மன் திருக்கோயில் – சமயபுரம்</summary>
+      <img src="/assets/temples/samayapuram-mariamman.jpg" alt="சமயபுரம் மாரியம்மன் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: மாரியம்மன்.</b></p>
+      <p>திருச்சிராப்பள்ளி அருகிலுள்ள சமயபுரம் மாரியம்மன் திருக்கோயில் சக்தி வழிபாட்டில் புகழ்பெற்றது. அம்மை நோய் உள்ளிட்ட நோய்களிலிருந்து மக்களைக் காக்கும் தெய்வமாக மாரியம்மனை பக்தர்கள் வழிபடுகின்றனர். அம்மனின் திருவுருவம் மற்றும் வழிபாட்டு மரபுகள் பல தலைமுறைகளாகப் பக்தர்களால் போற்றப்பட்டு வருகின்றன.</p>
+      <p>சித்திரைத் தேர்த்திருவிழா, பூச்சொரிதல் விழா, மாவிளக்கு வழிபாடு மற்றும் வேண்டுதல் நிறைவேற்றும் நேர்த்திக்கடன்கள் இத்தலத்தின் முக்கியச் சிறப்புகளாகும்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">கள்ளழகர் திருக்கோயில் – அழகர்கோவில், மதுரை</summary>
+      <img src="/assets/temples/kallazhagar-azhagarkovil.jpg" alt="அழகர்கோவில் கள்ளழகர் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: கள்ளழகர் / சுந்தரராஜப் பெருமாள். தாயார்: கல்யாண சுந்தரவல்லி.</b></p>
+      <p>மதுரைக்கு அருகிலுள்ள அழகர்மலையில் அமைந்துள்ள இத்தலம் 108 திவ்ய தேசங்களில் ஒன்றாகப் போற்றப்படுகிறது. திருமால் அழகர் வடிவில் இங்கு அருள்பாலிக்கிறார். சித்திரைத் திருவிழாவின்போது கள்ளழகர் வைகை ஆற்றில் இறங்கும் நிகழ்வு மதுரையின் புகழ்பெற்ற திருவிழா மரபாகும்.</p>
+      <p>மலைச் சூழல், பழமையான கோயில் அமைப்பு, நூபுரகங்கை தீர்த்தம் மற்றும் சித்திரைத் திருவிழா ஆகியவை இத்தலத்தின் சிறப்புகள்.</p>
+    </details>
+  </div>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">வரதராஜப் பெருமாள் திருக்கோயில் – காஞ்சிபுரம்</summary>
+      <img src="/assets/temples/kanchipuram-varadaraja-perumal.jpg" alt="காஞ்சிபுரம் வரதராஜப் பெருமாள் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: வரதராஜப் பெருமாள். தாயார்: பெருந்தேவி.</b></p>
+      <p>காஞ்சிபுரத்தின் விஷ்ணு காஞ்சி பகுதியில் அமைந்துள்ள இக்கோயில் 108 திவ்ய தேசங்களில் ஒன்றாகும். அத்தி வரதர் மரபால் இத்தலம் மிகவும் புகழ்பெற்றது. சோழர் காலம் முதல் விஜயநகர மன்னர்கள் காலம் வரை பல அரச மரபுகளின் திருப்பணிகளால் கோயில் விரிவடைந்தது.</p>
+      <p>நூற்றுக்கால் மண்டபம், அழகிய சிற்பங்கள், வைகாசி பிரம்மோற்சவம் மற்றும் 40 ஆண்டுகளுக்கு ஒருமுறை நடைபெறும் அத்தி வரதர் தரிசன மரபு ஆகியவை சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">காமாட்சி அம்மன் திருக்கோயில் – காஞ்சிபுரம்</summary>
+      <img src="/assets/temples/kanchipuram-kamakshi-amman.jpg" alt="காஞ்சிபுரம் காமாட்சி அம்மன் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: காமாட்சி அம்மன்.</b></p>
+      <p>காஞ்சிபுரத்தின் முக்கிய சக்தித் திருத்தலமாக விளங்கும் இக்கோயில், சக்தி வழிபாட்டில் பெரும் சிறப்புடையது. பார்வதி தேவி காமாட்சி வடிவில் தவமிருந்து சிவபெருமானை அடைந்ததாகத் தலபுராண மரபு கூறுகிறது. ஸ்ரீசக்கர வழிபாட்டுடனும் இத்தலம் தொடர்புடையது.</p>
+      <p>அம்மன் பத்மாசனத்தில் அமர்ந்த திருக்கோலம், பங்குனி உத்திரத் திருவிழா, நவராத்திரி மற்றும் காஞ்சியின் சக்தி வழிபாட்டு மரபு ஆகியவை சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">கைலாசநாதர் திருக்கோயில் – காஞ்சிபுரம்</summary>
+      <img src="/assets/temples/kanchipuram-kailasanathar.jpg" alt="காஞ்சிபுரம் கைலாசநாதர் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: கைலாசநாதர். அம்மன்: பார்வதி.</b></p>
+      <p>பல்லவ மன்னர் இரண்டாம் நரசிம்மவர்மன் எனப்படும் ராஜசிம்மன் காலத்தில், கி.பி. 8ஆம் நூற்றாண்டில் கட்டப்பட்ட பழமையான கற்கோயில்களில் இதுவும் ஒன்று. பல்லவர் கட்டிடக்கலையின் வளர்ச்சியை எடுத்துக்காட்டும் வரலாற்றுச் சின்னமாக விளங்குகிறது.</p>
+      <p>மணற்கல் சிற்பங்கள், சிறிய சன்னதிகள், சோமாஸ்கந்தர் சிற்பங்கள் மற்றும் பழமையான கட்டிட அமைப்பு ஆகியவை இதன் தனிச்சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">வைத்தியநாத சுவாமி திருக்கோயில் – வைத்தீஸ்வரன்கோயில்</summary>
+      <img src="/assets/temples/vaitheeswaran-koil-vaidyanathar.jpg" alt="வைத்தீஸ்வரன்கோயில் வைத்தியநாத சுவாமி திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: வைத்தியநாத சுவாமி. அம்மன்: தையல்நாயகி.</b></p>
+      <p>சிவபெருமான் வைத்தியராக அருள்பாலிப்பதாகப் போற்றப்படும் இத்தலம் நவக்கிரகத் தலங்களில் செவ்வாய்க்குரிய தலமாக அறியப்படுகிறது. முருகப்பெருமான் சூரபத்மனுடன் போரிட்டபோது ஏற்பட்ட காயங்களை சிவபெருமான் குணப்படுத்தியதாகப் புராண மரபு கூறுகிறது.</p>
+      <p>செவ்வாய் தோஷப் பரிகார வழிபாடு, சித்தாமிர்த தீர்த்தம், தையல்நாயகி அம்மன் சன்னதி மற்றும் மருத்துவ அருள் வேண்டி நடைபெறும் வழிபாடுகள் சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">சட்டநாதர் திருக்கோயில் – சீர்காழி</summary>
+      <img src="/assets/temples/sirkazhi-sattainathar.jpg" alt="சீர்காழி சட்டநாதர் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: பிரம்மபுரீஸ்வரர், சட்டநாதர். அம்மன்: திருநிலைநாயகி.</b></p>
+      <p>சைவ சமயக் குரவர்களில் முதன்மையான திருஞானசம்பந்தர் அவதரித்த தலமாகச் சீர்காழி போற்றப்படுகிறது. குழந்தையான சம்பந்தருக்கு உமையம்மை ஞானப்பால் அளித்ததாகப் பெரியபுராணமும் சைவ மரபும் கூறுகின்றன. அதன்பின்னர் அவர் தேவாரப் பதிகங்களைப் பாடத் தொடங்கினார்.</p>
+      <p>மூன்று நிலைகளைக் கொண்ட கோயில் அமைப்பு, தோணியப்பர் சன்னதி, சட்டநாதர் வழிபாடு மற்றும் திருஞானசம்பந்தர் அவதார விழா ஆகியவை சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">பூவராக சுவாமி திருக்கோயில் – ஸ்ரீமுஷ்ணம்</summary>
+      <img src="/assets/temples/srimushnam-bhuvaraha.jpg" alt="ஸ்ரீமுஷ்ணம் பூவராக சுவாமி திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: பூவராகப் பெருமாள். தாயார்: அம்புஜவல்லி.</b></p>
+      <p>மகாவிஷ்ணுவின் வராக அவதாரத்திற்குச் சிறப்புடைய பழமையான வைணவத் திருத்தலம் இது. பூமாதேவியை இரண்யாட்சன் என்ற அசுரனிடமிருந்து மீட்ட வராகப் பெருமான் இங்கு அருள்பாலிப்பதாகப் புராண மரபு கூறுகிறது.</p>
+      <p>வராகப் பெருமாளின் தனித்துவமான திருக்கோலம், பழமையான கோயில் அமைப்பு மற்றும் மாசி மகத் திருவிழா ஆகியவை இத்தலத்தின் சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">சுப்பிரமணிய சுவாமி திருக்கோயில் – திருப்பரங்குன்றம்</summary>
+      <img src="/assets/temples/thiruparankundram-murugan.jpg" alt="திருப்பரங்குன்றம் முருகன் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: சுப்பிரமணிய சுவாமி. தெய்வானை தனிச் சிறப்புடன் வழிபடப்படுகிறார்.</b></p>
+      <p>முருகப்பெருமானின் அறுபடை வீடுகளில் முதலாவது படைவீடாகத் திருப்பரங்குன்றம் போற்றப்படுகிறது. சூரபத்மனை வென்ற பின்னர் இந்திரனின் மகளான தெய்வானையை முருகப்பெருமான் இத்தலத்தில் திருமணம் செய்துகொண்டதாகக் கந்தபுராண மரபு கூறுகிறது.</p>
+      <p>மலையைக் குடைந்து அமைக்கப்பட்ட குடைவரைக் கோயில், பாறைச் சிற்பங்கள், திருமணக் கோலம் மற்றும் கந்த சஷ்டி விழா ஆகியவை சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">சோலைமலை முருகன் திருக்கோயில் – பழமுதிர்ச்சோலை</summary>
+      <img src="/assets/temples/pazhamudircholai-murugan.jpg" alt="பழமுதிர்ச்சோலை சோலைமலை முருகன் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: சுப்பிரமணியர்.</b></p>
+      <p>முருகப்பெருமானின் அறுபடை வீடுகளில் ஒன்றாகப் பழமுதிர்ச்சோலை போற்றப்படுகிறது. அழகர்மலையின் இயற்கைச் சூழலில் அமைந்துள்ள இத்தலம், அவ்வையாருக்கு முருகப்பெருமான் சுட்ட பழம் மற்றும் சுடாத பழம் பற்றிக் கேட்டு ஞானத்தை உணர்த்திய கதையுடன் தொடர்புடையது.</p>
+      <p>இயற்கைச் சோலை, நூபுரகங்கை தீர்த்தம், அழகர்மலைச் சூழல் மற்றும் கந்த சஷ்டி வழிபாடு ஆகியவை சிறப்புகள்.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">நாச்சியார் கோயில் – திருநறையூர்</summary>
+      <img src="/assets/temples/nachiyar-koil.jpg" alt="திருநறையூர் நாச்சியார் கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: சீனிவாசப் பெருமாள். தாயார்: வஞ்சுளவல்லி நாச்சியார்.</b></p>
+      <p>கும்பகோணம் அருகிலுள்ள திருநறையூரில் அமைந்துள்ள இக்கோயில் 108 திவ்ய தேசங்களில் ஒன்றாகும். திருமால் வஞ்சுளவல்லி நாச்சியாரை மணந்த தலமாக வைணவ மரபில் போற்றப்படுகிறது. இங்கு தாயாருக்கு முக்கியத்துவம் அளிக்கப்படும் வழிபாட்டு மரபு சிறப்புடையது.</p>
+      <p>கல் கருடன் சன்னதி இக்கோயிலின் தனிச்சிறப்பு. கருட சேவை விழாவில் கருடனின் எடை அதிகரிப்பதாக பக்தர்களிடையே பாரம்பரிய நம்பிக்கை உள்ளது.</p>
+    </details>
+
+    <details style="padding:14px;background:#fff9e8;color:#173522;border:1px solid #d8b65e;border-radius:12px">
+      <summary style="font-weight:bold;cursor:pointer">புண்டரீகாட்சப் பெருமாள் திருக்கோயில் – திருவெள்ளறை</summary>
+      <img src="/assets/temples/thiruvellarai-pundarikakshan.jpg" alt="திருவெள்ளறை புண்டரீகாட்சப் பெருமாள் திருக்கோயில்" loading="lazy" style="width:100%;height:220px;object-fit:cover;border-radius:10px;margin-top:12px">
+      <p><b>மூலவர்: புண்டரீகாட்சப் பெருமாள். தாயார்: செண்பகவல்லி.</b></p>
+      <p>திருச்சி அருகே அமைந்துள்ள இப்பழமையான வைணவத் திருத்தலம் 108 திவ்ய தேசங்களில் ஒன்றாகும். வெள்ளை நிறப் பாறை மேட்டில் அமைந்துள்ளதால் திருவெள்ளறை எனப் பெயர் பெற்றதாகக் கூறப்படுகிறது. திருமால் இங்கு நின்ற திருக்கோலத்தில் அருள்பாலிக்கிறார்.</p>
+      <p>பழமையான கட்டிட அமைப்பு, பலிபீடம், சிறப்பான நுழைவுவாயில்கள் மற்றும் ஆழ்வார்களின் மங்களாசாசனப் பெருமை ஆகியவை இத்தலத்தின் சிறப்புகள்.</p>
+    </details>
+  <p style="font-size:11px;color:#f5e6b2;margin:14px 2px 2px">குறிப்பு: புராண மரபுகள் தலபுராண நம்பிக்கைகளாகவும், கட்டுமானக் காலம் மற்றும் மன்னர் தொடர்பான செய்திகள் வரலாற்று ஆதாரங்களின் அடிப்படையிலும் குறிப்பிடப்பட்டுள்ளன.</p>
+  <div style="text-align:center;margin:28px 0 12px;padding:18px 10px;border-top:1px solid #d8b65e">
+    <p style="margin:0;color:#f5d77a;font-size:clamp(17px,5vw,25px);font-weight:900;letter-spacing:1px;text-shadow:0 2px 5px #102719;text-align:center;white-space:nowrap">🙏 வாழ்க வளமுடன் 🙏</p>
+  </div>
+</section>
+
+<section id="dailyPanchangPage" class="daily-panchang-page" style="display:none">
+<div class="daily-date-card">
+  <div class="daily-date-month">${tamilMonthName} - ${new Intl.DateTimeFormat('ta-IN',{weekday:'long'}).format(selectedDate)}</div>
+  <div class="daily-date-main">
+    <button id="prevDate" aria-label="முந்தைய நாள்">❮</button>
+    <span id="dailyToday"></span>
+    <button id="nextDate" aria-label="அடுத்த நாள்">❯</button>
+  </div>
+  <div class="daily-date-tamil">${tamilMonthName} - ${tamilDateNumber}</div>
+</div>
+<h2 class="section-heading">🌸 நல்ல நேரம்</h2>
+<section class="daily-time-list">
+  <article class="time-card"><small>🌅 காலை</small><h3>${normalTime(todayGoodTime[0])}</h3></article>
+  <article class="time-card"><small>🌇 மாலை</small><h3>${normalTime(todayGoodTime[1])}</h3></article>
+</section>
+<h2 class="section-heading">🌼 கௌரி நல்ல நேரம்</h2>
+<section class="daily-time-list">
+  <article class="time-card"><small>🌅 காலை</small><h3>${gowriGoodTimes[0]}</h3></article>
+  <article class="time-card"><small>🌇 மாலை</small><h3>${gowriGoodTimes[1]}</h3></article>
+</section>
 <h2 class="section-heading panchang-heading">🌞 தினசரி பஞ்சாங்கம்</h2>
-        <section class="grid panchang-grid">
-          ${[
-            ['தமிழ் மாதம்', `${tamilMonthName}<br><small>${tamilDateNumber} ஆம் தேதி</small>`],
-            ['திதி', tithiDisplay],
-            ['பிறை', p.paksha === 'Shukla' ? '🌒 வளர்பிறை' : '🌘 தேய்பிறை'],
-            ['நட்சத்திரம்', nakshatraDisplay],
-            ['யோகம்', yogaDisplay],
-            ['கரணம்', karanaDisplay],
-            ['சந்திர ராசி', tamilRashi[p.moonRashi.index]],
-            ['சூரிய ராசி', tamilRashi[p.sunRashi.index]]
-          ].map(([name,value])=>{
-            const icons = {
-              'தமிழ் மாதம்':'tamil-month.png',
-              'திதி':'tithi.png',
-              'பிறை':'paksha.png',
-              'நட்சத்திரம்':'nakshatra.png',
-              'யோகம்':'yogam.png',
-              'கரணம்':'karanam.png',
-              'சந்திர ராசி':'moon-rasi.png',
-              'சூரிய ராசி':'sun-rasi.png'
-            };
-            return `
-          <article class="panchang-card">
-            <div class="panchang-icon"><img src="/assets/panchangam-icons/${icons[name]}" alt="${name}" style="width:60px;height:60px;object-fit:contain;border-radius:14px"></div>
-            <small>${name}</small><h3>${value}</h3>
-          </article>`
-          }).join('')}
-        </section>
-        <h2 class="section-heading timing-heading">⏰ தினசரி நேரங்கள்</h2>
-        <section class="grid">
-          ${Object.entries({'சூரிய உதயம்':'sunrise.png','சூரிய அஸ்தமனம்':'sunset.png','சந்திர உதயம்':'moonrise.png','சந்திர அஸ்தமனம்':'moonset.png','நல்ல நேரம்':'good-time.png','ராகு காலம்':'rahu-kalam.png','எமகண்டம்':'yamagandam.png','குளிகை':'kuligai.png'}).map(([x,icon],i)=>`
-          <article class="time-card time-${i}"><div class="time-icon"><img src="/assets/panchangam-icons/${icon}" alt="${x}" style="width:76px;height:76px;object-fit:contain;border-radius:14px"></div><small>${translateFestival(x)}</small><h3>${times[x] || 'கணக்கீடு தேவை'}</h3></article>`).join('')}
-        </section>
-        <h2>🌼 கௌரி நல்ல நேரம்</h2>
-        <section class="grid">
-          <article class="time-card">
-            <div class="time-icon"><img src="/assets/panchangam-icons/good-time.png" alt="கௌரி நல்ல நேரம்" style="width:76px;height:76px;object-fit:contain;border-radius:14px"></div>
-            <small>காலை • மாலை</small>
-            <h3>${gowriGoodTimes.join('<br>')}</h3>
-          </article>
-        </section>
-        <h2 class="section-heading chandrashtamam-heading">🌙 12 ராசிகளுக்கான சந்திராஷ்டமம்</h2>
+<section class="grid panchang-grid">
+  ${[
+    ['தமிழ் மாதம்', `${tamilMonthName}<br><small>${tamilDateNumber} ஆம் தேதி</small>`],
+    ['திதி', tithiDisplay],
+    ['பிறை', p.paksha === 'Shukla' ? '🌒 வளர்பிறை' : '🌘 தேய்பிறை'],
+    ['நட்சத்திரம்', nakshatraDisplay],
+    ['யோகம்', yogaDisplay],
+    ['கரணம்', karanaDisplay],
+    ['சந்திர ராசி', tamilRashi[p.moonRashi.index]],
+    ['சூரிய ராசி', tamilRashi[p.sunRashi.index]]
+  ].map(([name,value]) => {
+    const icons = {
+      'தமிழ் மாதம்':'tamil-month.png','திதி':'tithi.png',
+      'பிறை':'paksha.png','நட்சத்திரம்':'nakshatra.png',
+      'யோகம்':'yogam.png','கரணம்':'karanam.png',
+      'சந்திர ராசி':'moon-rasi.png','சூரிய ராசி':'sun-rasi.png'
+    };
+    return `<article class="panchang-card">
+      <div class="panchang-icon"><img src="/assets/panchangam-icons/${icons[name]}" alt="${name}" style="width:60px;height:60px;object-fit:contain;border-radius:14px"></div>
+      <small>${name}</small><h3>${value}</h3>
+    </article>`;
+  }).join('')}
+</section>
+<h2 class="section-heading timing-heading">⏰ தினசரி நேரங்கள்</h2>
+<section class="grid">
+  ${Object.entries({'சூரிய உதயம்':'sunrise.png','சூரிய அஸ்தமனம்':'sunset.png','சந்திர உதயம்':'moonrise.png','சந்திர அஸ்தமனம்':'moonset.png','ராகு காலம்':'rahu-kalam.png','எமகண்டம்':'yamagandam.png','குளிகை':'kuligai.png'}).map(([x,icon],i)=>`
+    <article class="time-card time-${i}">
+      <div class="time-icon"><img src="/assets/panchangam-icons/${icon}" alt="${x}" style="width:76px;height:76px;object-fit:contain;border-radius:14px"></div>
+      <small>${translateFestival(x)}</small><h3>${times[x] || 'கணக்கீடு தேவை'}</h3>
+    </article>`).join('')}
+</section>
+<h2 class="section-heading chandrashtamam-heading">🌙 12 ராசிகளுக்கான சந்திராஷ்டமம்</h2>
         <article>
           <small>தற்போதைய சந்திர ராசி: <span class="current-moon-rasi">${tamilRashi[p.moonRashi.index]}</span></small>
           <h3>சந்திராஷ்டமம் உள்ள ராசி: <span class="chandrashtamam-rasi">${tamilRashi[(p.moonRashi.index + 5) % 12]}</span></h3>
@@ -670,7 +936,7 @@ ${[
 
 
 
-<section id="marriagePage" class="marriage-entry" style="display:none;margin:20px 0;padding:18px;background:#103d2b;color:#fff;border:1px solid #d8b65e;border-radius:14px">
+<button data-home-page style="width:100%;padding:13px;margin:18px 0;background:#d8b65e;color:#173522;border:0;border-radius:12px;font-weight:bold">← முகப்புக்குத் திரும்பு</button></section><section id="marriagePage" class="marriage-entry" style="display:none;margin:20px 0;padding:18px;background:#103d2b;color:#fff;border:1px solid #d8b65e;border-radius:14px">
 <h2 style="color:#f2d58a">💍 திருமணப் பொருத்தம்</h2>
 <p>மணமகன் மற்றும் மணமகளின் நட்சத்திரம், ராசியைத் தேர்வு செய்யுங்கள்.</p>
 <h3 style="color:#f2d58a">மணமகன் விவரம்</h3>
@@ -729,13 +995,173 @@ ${['மேஷம்','ரிஷபம்','மிதுனம்','கடகம�
 </div>
 <button data-home-page style="width:100%;padding:13px;margin-top:16px;background:#d8b65e;color:#173522;border:0;border-radius:12px;font-weight:bold">← முகப்புக்குத் திரும்பு</button>
 </section>
+
+<section id="vastuDaysPage" style="display:none;margin:20px 0;padding:18px;background:linear-gradient(145deg,#07301f,#092719);color:#fff;border:2px solid #c9ad58;border-radius:20px">
+  <h2 style="text-align:center;color:#f5d779;font-size:28px;margin:20px 0 30px">🗓️ 2026–2027 வாஸ்து நாட்கள்</h2>
+  <div style="background:#174b39;border-bottom:1px solid #c9ad58;padding:18px;margin-bottom:25px;font-size:22px;line-height:1.7">
+    பூமி பூஜை மற்றும் கட்டுமானத் தொடக்கத்திற்கான பாரம்பரிய வாஸ்து நாட்கள்.
+  </div>
+  <h2 style="color:#f5d779;font-size:25px">ஆண்டைத் தேர்வு செய்யவும்</h2>
+  <select id="vastuYearSelect" style="width:100%;padding:18px;background:#174b39;color:#fff;border:2px solid #c9ad58;border-radius:15px;font-size:21px;margin:0 0 10px">
+    <option value="2026">2026</option><option value="2027">2027</option>
+  </select>
+  <div id="vastuDaysList">
+
+        <article data-vastu-year="2026" style="display:block;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">1. 26 ஜனவரி 2026</h3>
+          <div>தமிழ் தேதி: தை 12</div>
+          <div>கிழமை: திங்கள்</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 10:41 – 11:17</div>
+        </article>
+
+        <article data-vastu-year="2026" style="display:block;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">2. 6 மார்ச் 2026</h3>
+          <div>தமிழ் தேதி: மாசி 22</div>
+          <div>கிழமை: வெள்ளி</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 10:32 – 11:08</div>
+        </article>
+
+        <article data-vastu-year="2026" style="display:block;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">3. 23 ஏப்ரல் 2026</h3>
+          <div>தமிழ் தேதி: சித்திரை 10</div>
+          <div>கிழமை: வியாழன்</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 08:54 – 09:30</div>
+        </article>
+
+        <article data-vastu-year="2026" style="display:block;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">4. 4 ஜூன் 2026</h3>
+          <div>தமிழ் தேதி: வைகாசி 21</div>
+          <div>கிழமை: வியாழன்</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 09:58 – 10:34</div>
+        </article>
+
+        <article data-vastu-year="2026" style="display:block;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">5. 27 ஜூலை 2026</h3>
+          <div>தமிழ் தேதி: ஆடி 11</div>
+          <div>கிழமை: திங்கள்</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 07:44 – 08:20</div>
+        </article>
+
+        <article data-vastu-year="2026" style="display:block;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">6. 23 ஆகஸ்ட் 2026</h3>
+          <div>தமிழ் தேதி: ஆவணி 6</div>
+          <div>கிழமை: ஞாயிறு</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 07:23 – 07:59</div>
+        </article>
+
+        <article data-vastu-year="2026" style="display:block;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">7. 28 அக்டோபர் 2026</h3>
+          <div>தமிழ் தேதி: ஐப்பசி 11</div>
+          <div>கிழமை: புதன்</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 07:44 – 08:20</div>
+        </article>
+
+        <article data-vastu-year="2026" style="display:block;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">8. 24 நவம்பர் 2026</h3>
+          <div>தமிழ் தேதி: கார்த்திகை 8</div>
+          <div>கிழமை: செவ்வாய்</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 11:29 – 12:05</div>
+        </article>
+
+        <article data-vastu-year="2027" style="display:none;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">1. 26 ஜனவரி 2027</h3>
+          <div>தமிழ் தேதி: தை 12</div>
+          <div>கிழமை: செவ்வாய்</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 10:41 – 11:17</div>
+        </article>
+
+        <article data-vastu-year="2027" style="display:none;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">2. 6 மார்ச் 2027</h3>
+          <div>தமிழ் தேதி: மாசி 22</div>
+          <div>கிழமை: சனி</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 10:32 – 11:08</div>
+        </article>
+
+        <article data-vastu-year="2027" style="display:none;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">3. 23 ஏப்ரல் 2027</h3>
+          <div>தமிழ் தேதி: சித்திரை 10</div>
+          <div>கிழமை: வெள்ளி</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 08:54 – 09:30</div>
+        </article>
+
+        <article data-vastu-year="2027" style="display:none;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">4. 4 ஜூன் 2027</h3>
+          <div>தமிழ் தேதி: வைகாசி 21</div>
+          <div>கிழமை: வெள்ளி</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 09:58 – 10:34</div>
+        </article>
+
+        <article data-vastu-year="2027" style="display:none;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">5. 27 ஜூலை 2027</h3>
+          <div>தமிழ் தேதி: ஆடி 11</div>
+          <div>கிழமை: செவ்வாய்</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 07:44 – 08:20</div>
+        </article>
+
+        <article data-vastu-year="2027" style="display:none;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">6. 23 ஆகஸ்ட் 2027</h3>
+          <div>தமிழ் தேதி: ஆவணி 6</div>
+          <div>கிழமை: திங்கள்</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 07:23 – 07:59</div>
+        </article>
+
+        <article data-vastu-year="2027" style="display:none;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">7. 28 அக்டோபர் 2027</h3>
+          <div>தமிழ் தேதி: ஐப்பசி 11</div>
+          <div>கிழமை: வியாழன்</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 07:44 – 08:20</div>
+        </article>
+
+        <article data-vastu-year="2027" style="display:none;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+          <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">8. 24 நவம்பர் 2027</h3>
+          <div>தமிழ் தேதி: கார்த்திகை 8</div>
+          <div>கிழமை: புதன்</div>
+          <div style="color:#f5d779;font-weight:bold">வாஸ்து நேரம்: 11:29 – 12:05</div>
+        </article>
+  </div>
+  <div style="background:#17445a;padding:18px;margin-top:20px;font-size:18px;line-height:1.7;font-weight:bold">
+    குறிப்பு: இவை பாரம்பரிய பஞ்சாங்கத் தகவல்கள். ஊர் மற்றும் பஞ்சாங்க மரபுக்கு ஏற்ப நேரத்தை உறுதிப்படுத்தவும்.
+  </div>
+  <button data-home-page style="width:100%;padding:18px;margin:28px 0 8px;background:linear-gradient(145deg,#fff0b5,#c79a37);color:#173522;border:0;border-radius:15px;font-size:22px;font-weight:bold">← முகப்புக்குத் திரும்பு</button>
+</section>
+
 </main>
-      <footer>நட்சத்திரா காலண்டர் • தினமும் புதுப்பிக்கப்படும்</footer>
+      <nav class="bottom-nav">
+<button onclick="location.reload()">🏠<span>முகப்பு</span></button>
+<button onclick="document.getElementById('monthlyCalendarToggle').click()">📅<span>காலண்டர்</span></button>
+<button data-spiritual-page="11">🔱<span>ஜோதிடம்</span></button>
+<button onclick="document.getElementById('today').click()">🌞<span>பஞ்சாங்கம்</span></button>
+</nav>
+<footer>நட்சத்திரா காலண்டர் • தினமும் புதுப்பிக்கப்படும்</footer>
     `
 
-    document.querySelector('#today').innerHTML =
-      `<span class="day-name">${new Intl.DateTimeFormat('ta-IN', { weekday: 'long', timeZone: 'Asia/Kolkata' }).format(selectedDate)}</span>
-       <span class="date-name">${new Intl.DateTimeFormat('ta-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(selectedDate)}</span>`
+    
+const vastuYearSelect = document.querySelector('#vastuYearSelect');
+if (vastuYearSelect) {
+  vastuYearSelect.addEventListener('change', () => {
+    document.querySelectorAll('[data-vastu-year]').forEach(card => {
+      card.style.display = card.dataset.vastuYear === vastuYearSelect.value ? 'block' : 'none';
+    });
+  });
+}
+
+document.querySelector('#today').textContent =
+      new Intl.DateTimeFormat('ta-IN', {
+        day: 'numeric', month: 'long', year: 'numeric',
+        timeZone: 'Asia/Kolkata'
+      }).format(selectedDate);
+    document.querySelector('#dailyToday').textContent =
+      new Intl.DateTimeFormat('en-GB', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        timeZone: 'Asia/Kolkata'
+      }).format(selectedDate).replaceAll('/', '-');
+
+    document.querySelector('#todayTamilDate').textContent =
+      `${tamilMonthName} ${tamilDateNumber} – ${
+        new Intl.DateTimeFormat('ta-IN', {
+          weekday: 'long', timeZone: 'Asia/Kolkata'
+        }).format(selectedDate)
+      }`;
 
     document.querySelector('#gpsButton').onclick = getGPS
 
@@ -743,15 +1169,27 @@ ${['மேஷம்','ரிஷபம்','மிதுனம்','கடகம�
       const d = new Date(selectedDate)
       d.setDate(d.getDate() + days)
       showCalendar(lat, lon, place, d)
+      document.querySelectorAll('main > *').forEach(el => {
+        el.style.display = 'none'
+      })
+      const page = document.getElementById('dailyPanchangPage')
+      if (page) {
+        page.style.display = 'block'
+        page.scrollIntoView({ behavior: 'instant', block: 'start' })
+      }
     }
 
-    document.querySelector('#prevDate').onclick = () => changeDate(-1)
-    document.querySelector('#nextDate').onclick = () => changeDate(1)
-
-    document.querySelector('#datePicker').onchange = (e) => {
-      const [y, m, d] = e.target.value.split('-').map(Number)
-      showCalendar(lat, lon, place, new Date(y, m - 1, d, 12, 0, 0))
-    }
+    const prevDateButton = document.querySelector('#prevDate')
+const nextDateButton = document.querySelector('#nextDate')
+const datePicker = document.querySelector('#datePicker')
+if (prevDateButton) prevDateButton.onclick = () => changeDate(-1)
+if (nextDateButton) nextDateButton.onclick = () => changeDate(1)
+if (datePicker) {
+  datePicker.onchange = (e) => {
+    const [y, m, d] = e.target.value.split('-').map(Number)
+    showCalendar(lat, lon, place, new Date(y, m - 1, d, 12, 0, 0))
+  }
+}
 
 
 
@@ -1239,7 +1677,7 @@ document.addEventListener('click', function(e) {
     document.querySelectorAll('main > *').forEach(el => {
       el.style.display = '';
     });
-    document.querySelectorAll('#marriagePage, #kundliPage, #rasiPage').forEach(el => {
+    document.querySelectorAll('#marriagePage, #kundliPage, #rasiPage, #dailyPanchangPage, #vastuDaysPage, #monthlyCalendarPage').forEach(el => {
       el.style.display = 'none';
     });
     document.querySelector('#astrologyServices').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1253,6 +1691,7 @@ document.addEventListener('click', function(e) {
   if (!button) return;
 
   const index = Number(button.dataset.spiritualPage);
+
   const d = window.spiritualCalendarData || {};
 
   const pages = [
@@ -1278,10 +1717,18 @@ document.addEventListener('click', function(e) {
               <strong class="panchang-detail-value">${value}</strong>
             </article>
           `).join('')}
-        </div>`
-    },
-    {
-      title: 'ராகு, குளிகை, எமகண்டம்',
+        </div>
+<h3 class="panchang-detail-title">🌸 நல்ல நேரம்</h3>
+<div class="panchang-detail-grid panchang-time-list">
+  <article class="panchang-detail-card"><span class="panchang-detail-label">காலை</span><strong class="panchang-detail-value">${(d.times?.['நல்ல நேரம்'] || '').split('|')[0]?.replace('காலை','').trim() || '-'}</strong></article>
+  <article class="panchang-detail-card"><span class="panchang-detail-label">மாலை</span><strong class="panchang-detail-value">${(d.times?.['நல்ல நேரம்'] || '').split('|')[1]?.replace('மாலை','').trim() || '-'}</strong></article>
+</div>
+<h3 class="panchang-detail-title">🌼 கௌரி நல்ல நேரம்</h3>
+<div class="panchang-detail-grid panchang-time-list">
+  ${(d.gowri || []).map((t,i) => `<article class="panchang-detail-card"><span class="panchang-detail-label">${i === 0 ? 'காலை' : 'மாலை'}</span><strong class="panchang-detail-value">${t}</strong></article>`).join('')}
+</div>` },
+                                                 {
+                                                    title: 'ராகு, குளிகை, எமகண்டம்',
       content: `
         <h3>⏰ இன்றைய நேரங்கள்</h3>
         <p>ராகு காலம்: ${d.times?.['ராகு காலம்'] || '-'}</p>
@@ -1331,6 +1778,7 @@ document.addEventListener('click', function(e) {
           `
         })()}`
     },
+
     {
       title: 'கரி நாட்கள், அஷ்டமி, நவமி மற்றும் தசமி',
       content: `
@@ -1345,17 +1793,25 @@ document.addEventListener('click', function(e) {
         <p>சரிபார்க்கப்பட்ட தமிழ் நாள்காட்டித் தேதிப் பட்டியல் விரைவில் இணைக்கப்படும்.</p>`
     },
     {
-      title: 'வாஸ்து நாட்கள்',
-      content: `<h3>📅 2026–2027 வாஸ்து நாட்கள்</h3>
-        <p>பூமி பூஜை மற்றும் கட்டுமானத் தொடக்கத்திற்கான பாரம்பரிய வாஸ்து நாட்கள்.</p>
-        <label style="display:block;margin:12px 0 5px">ஆண்டைத் தேர்வு செய்யவும்</label>
-        <select id="vastuYear" style="width:100%;padding:12px;border-radius:8px">
-          <option value="2026">2026</option>
-          <option value="2027">2027</option>
-        </select>
-        <div id="vastuDaysResults" style="margin-top:14px"></div>
-        <p style="font-size:12px;color:#f5d77a">குறிப்பு: இவை பாரம்பரிய பஞ்சாங்கத் தகவல்கள். ஊர் மற்றும் பஞ்சாங்க மரபுக்கு ஏற்ப நேரத்தை உறுதிப்படுத்தவும்.</p>
-        `
+      title: 'மனையடி சாஸ்திரம்',
+      content: `<h3>🏠 மனையடி சாஸ்திர அட்டவணை</h3>
+        <p>6 அடி முதல் 100 அடி வரையிலான அட்டவணை</p>
+        <div style="overflow-x:auto;margin-top:14px">
+          <table style="width:100%;border-collapse:collapse;background:#fff;color:#173522;font-size:15px">
+            <thead><tr style="background:#174a37;color:#f5d77a">
+              <th style="border:1px solid #d8b65e;padding:11px;width:75px">அடி</th>
+              <th style="border:1px solid #d8b65e;padding:11px">அட்டவணை விவரம்</th>
+            </tr></thead>
+            <tbody>
+              ${JSON.parse('[[6, "நன்மை உண்டாகும்."], [7, "துன்பம் ஏற்படும்."], [8, "காரிய அனுகூலம், லட்சுமி கடாட்சம் உண்டாகும்."], [9, "செல்வம் குறையும்."], [10, "பொன், பொருள் சேர்க்கை வீட்டில் எப்பொழுதும் உண்டாகும்."], [11, "தனம், பொருள் சேர்க்கையும், வாகன வசதிகளும் ஏற்படும்."], [12, "மக்கட்பேறு குறைபடுதல்."], [13, "ஆரோக்கியம் குறையும்."], [14, "அனைத்து பகையையும் சமாளிக்க நேரிடும்."], [15, "பொருளாதார சீர்குலைவு ஏற்படும்."], [16, "மிகுந்த செல்வம் உண்டாகும்."], [17, "சகலரையும் எதிர்த்து ஜெயிக்கும் நிலை உண்டாகும்."], [18, "செல்வம் குறைந்து போகும்."], [19, "தீய பலன்களே நேரிடும்."], [20, "ராஜயோகம் ஏற்படும்."], [21, "பசுக்களுடன் பால் பாக்கியம்."], [22, "மகிழ்ச்சி, எதிரியும் அஞ்சுவான்."], [23, "ஆரோக்கியம் குறைபடுதல்."], [24, "மத்திம பலன்கள்."], [25, "செல்வம் குறையும்."], [26, "சுகபோக, யோக வாழ்க்கை கிடைக்கும்."], [27, "மிகுந்த செல்வம் உண்டாகும்."], [28, "செளபாக்கியம் கிடைக்கும்."], [29, "உறவினர்களின் ஆதரவு கிடைக்கும்."], [30, "லட்சுமி கடாட்சம் பெற்று வாழ்வார்."], [31, "தெய்வ கடாட்சம் வீட்டில் உண்டு. சகல போக சுகங்களும் கிடைக்கும்."], [32, "மஹா விஷ்ணுவின் அருள் கிடைக்கப் பெறுவீர்கள்."], [33, "பொன், பொருள், யோகம் சித்தியாகும்."], [34, "வாழ்க்கை கசந்துவிடும்."], [35, "தெய்வீக கடாட்சம் உண்டாகும்."], [36, "அரசனுக்கு நிகரான வாழ்க்கை அமையும்."], [37, "சுகம் உண்டாகும்."], [38, "கெட்ட சக்திகளின் உறைவிடம்."], [39, "இன்பமும், செல்வமும் உண்டாகும்."], [40, "எதிரிகளால் தொல்லை ஏற்படும்."], [41, "செல்வம் பெருகும்."], [42, "லட்சுமி குடியிருப்பாள்."], [43, "தீங்கு ஏற்படும்."], [44, "துஷ்ட ஜந்துக்கள் மூலம் ஆபத்து நேரிடும்."], [45, "சிறப்பான புத்திர பாக்கியம் உண்டாகும்."], [46, "முன்னேற்றம் ஏற்படாது."], [47, "வறுமை உண்டாகும்."], [48, "நெருப்பால் ஆபத்து ஏற்படும்."], [49, "வறுமையும், நோயும் உண்டாகும்."], [50, "நற்பலன் உண்டாகும்."], [51, "வழக்கு விவகாரங்கள் தோன்றும்."], [52, "செல்வம் செழிக்கும்."], [53, "வீண் செலவு அதிகரிக்கும்."], [54, "லாபம் பெருகும்."], [55, "சுற்றத்தார் எதிரியாவார்."], [56, "நல்ல மக்கட்பேறு உண்டாகி சிறப்புடன் வாழும் யோகம் பிறக்கும்."], [57, "மக்கட் செல்வம் இல்லை."], [58, "விரோதம் உண்டாகும்."], [59, "மத்திம பலன்கள்."], [60, "செல்வம் சேரும், சிறப்பான வாழ்வு உண்டாகும்."], [61, "குடும்ப சீர்குலைவு ஏற்படும்."], [62, "வறுமை உண்டாகும்."], [63, "இருப்பு குறையும்."], [64, "அபிவிருத்தி உண்டாகும்."], [65, "பெண்களால் பிரச்சனை ஏற்படும்."], [66, "புத்திர பாக்கியம் உண்டாகும்."], [67, "மனதில் பய உணர்வு ஏற்படும்."], [68, "ஆயுதம், சுகம் சேர்க்கை உண்டாகும்."], [69, "ஆயுதம், அக்கினி, விஷம் இவற்றால் ஆபத்து."], [70, "அந்தியருக்கு பலன் தரும்."], [71, "கௌரவம் உயரும்."], [72, "பாக்கியம் உண்டாகும்."], [73, "அரசயோகம் உண்டாகும்."], [74, "அபிவிருத்தி ஏற்படும்."], [75, "சுகம் உண்டாகும்."], [76, "செல்வம் கரையும்."], [77, "எல்லாவிதமான வசதிகளும் அமையும்."], [78, "புத்திர பாக்கியம் குறைவு."], [79, "கால்நடைகள் அபிவிருத்தி உண்டாகும்."], [80, "லட்சுமி கடாட்சம் ஏற்படும்."], [81, "உரிமையாளர் எதிர்பாராத கண்டத்தை அடைவர்."], [82, "நெருப்பு மற்றும் இயற்கை பேரழிவுகளால் ஆபத்து நேரிடும்."], [83, "வாழ்க்கை சீர்குலையும், நிம்மதி போய்விடும்."], [84, "சகல பாக்கியம் கிடைக்கும்."], [85, "சகல ஐஸ்வர்யமும் பெற்று வாழ்வர்."], [86, "வறுமை, பிணி வந்தடையும்."], [87, "செல்வச் செழிப்பு உண்டாகும், புகழ் சேரும்."], [88, "செளபாக்கிய வாழ்க்கை அமையும்."], [89, "பொன், பொருள் போக வாழ்க்கை ஏற்படும்."], [90, "சகல வாழ்க்கை வசதிகளும் உண்டாகும்."], [91, "கல்விமானால் சிறப்படையலாம்."], [92, "அஷ்ட ஐஸ்வர்யங்கள் சேரும்."], [93, "பல தேசங்கள் சென்று வாழ்வார்கள்."], [94, "அந்நிய தேசம் போவார்."], [95, "வளமான வாழ்க்கை, மக்கட்பேறு கிடைக்கும்."], [96, "பிற தேசம் செல்வார்."], [97, "தொழில், உத்தியோக உயர்வு உண்டு."], [98, "பல தேசங்கள் செல்வர்."], [99, "அரச போகம் உண்டாகும்."], [100, "இறைவன் அருள் கிடைக்கும்."]]').map(([feet, detail]) => `
+                <tr>
+                  <td style="border:1px solid #b8a878;padding:10px;text-align:center;font-weight:bold">${feet} அடி</td>
+                  <td style="border:1px solid #b8a878;padding:10px;line-height:1.7">${detail}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <p style="font-size:12px;color:#f5d77a;margin-top:14px">குறிப்பு: இது பாரம்பரிய மனையடி சாஸ்திர அட்டவணை.</p>`
     },
     {
       title: 'சுப முகூர்த்தம்',
@@ -1398,27 +1854,25 @@ document.addEventListener('click', function(e) {
     },
 
     {
-      title: 'எண் கணிதம்',
+      title: 'பல்லி விழும் பலன்',
       content: `
-        <h3>🔢 எண் கணிதக் கணிப்பான்</h3>
-        <p>உங்கள் பிறந்த தேதி மற்றும் பெயரை உள்ளிட்டு எண் கணித விவரங்களை அறியலாம்.</p>
-
-        <label style="display:block;margin:14px 0 6px">பிறந்த தேதி</label>
-        <input type="date" id="numBirthDate" style="width:100%;padding:12px;border-radius:8px;border:1px solid #d8b65e">
-
-        <label style="display:block;margin:14px 0 6px">பெயர் (ஆங்கிலத்தில்)</label>
-        <input type="text" id="numName" placeholder="Enter your name" style="width:100%;padding:12px;border-radius:8px;border:1px solid #d8b65e">
-
-        <label style="display:block;margin:14px 0 6px">பெயர் எண் கணக்கிடும் முறை</label>
-        <select id="numMethod" style="width:100%;padding:12px;border-radius:8px;border:1px solid #d8b65e">
-          <option value="chaldean">Chaldean முறை</option>
-          <option value="pythagorean">Pythagorean முறை</option>
-        </select>
-
-        <button id="numCalculate" style="width:100%;padding:14px;margin-top:18px;background:#d8b65e;color:#173522;border:0;border-radius:10px;font-weight:bold">கணக்கிடுக</button>
-
-        <div id="numResults" style="margin-top:18px"></div>
-        <p style="margin-top:16px;font-size:13px">குறிப்பு: எண் கணிதம் பாரம்பரிய நம்பிக்கை சார்ந்த விளக்கம் மட்டுமே; அறிவியல் கணிப்பு அல்ல.</p>`
+      <h3>🦎 பல்லி விழும் பலன்</h3>
+      <p>உடலில் பல்லி விழுந்த இடத்தைத் தேர்வு செய்து பாரம்பரிய நம்பிக்கை விளக்கத்தை அறியலாம்.</p>
+      <label>உடல் பகுதி</label>
+      <select id="palliBodyPart" style="width:100%;padding:13px;border:1px solid #d8b65e;border-radius:10px">
+        ${["தலை","நெற்றி","கண்","காது","மூக்கு","முகம்","கழுத்து","தோள்","கை","மார்பு","வயிறு","முதுகு","இடுப்பு","தொடை","முழங்கால்","கால்","பாதம்"].map(x => `<option>${x}</option>`).join("")}
+      </select>
+      <label>உடலின் பக்கம்</label>
+      <select id="palliSide" style="width:100%;padding:13px;border:1px solid #d8b65e;border-radius:10px">
+        <option>வலது</option><option>இடது</option>
+      </select>
+      <label>பாலினம்</label>
+      <select id="palliGender" style="width:100%;padding:13px;border:1px solid #d8b65e;border-radius:10px">
+        <option>ஆண்</option><option>பெண்</option>
+      </select>
+      <button id="palliCalculate" style="width:100%;padding:14px;margin-top:18px;background:#d8b65e;color:#173522;border:0;border-radius:10px;font-weight:bold">பலன் காண்க</button>
+      <div id="palliResults" style="margin-top:18px"></div>
+      <p style="font-size:12px">குறிப்பு: இது பாரம்பரிய நம்பிக்கை மட்டுமே; அறிவியல் கணிப்பு அல்ல.</p>`
     },
     {
       title: 'தனிஷ்டா பஞ்சமி (திதி / அடைப்பு)',
@@ -1514,7 +1968,145 @@ document.addEventListener('click', function(e) {
         </div>
         <p style="font-size:12px;margin-top:14px">குறிப்பு: இவை பொதுவான பாரம்பரிய ஜோதிட விளக்கங்கள் மட்டுமே. லக்னம், ராசி, கிரக பலம், பார்வை, சேர்க்கை மற்றும் தசையைப் பொறுத்து தனிப்பட்ட பலன்கள் மாறுபடும்.</p>`
     }
+    ,
+    {
+      title: 'எண் கணிதம்',
+      content: `
+        <h3 style="text-align:center;color:#f5d77a">🔢 எண் கணிதக் கணிப்பான்</h3>
+        <p>உங்கள் பிறந்த தேதியை உள்ளிட்டு பிறந்த எண் மற்றும் விதி எண்ணைக் கணக்கிடுங்கள்.</p>
+        <label style="display:block;margin:16px 0 7px">பிறந்த தேதி</label>
+        <input type="date" id="numerologyDob" style="width:100%;padding:14px;border:1px solid #d8b65e;border-radius:10px;font-size:16px">
+        <button id="numerologyCalculate" style="width:100%;padding:14px;margin-top:16px;background:#d8b65e;color:#173522;border:0;border-radius:10px;font-weight:bold">எண் கணக்கிடுக</button>
+        <div id="numerologyResults" style="margin-top:18px"></div>
+        <p style="font-size:12px;margin-top:15px">குறிப்பு: எண் கணிதம் பாரம்பரிய நம்பிக்கையை அடிப்படையாகக் கொண்டது.</p>`
+    },
+    {
+      title: 'கரி நாட்கள், அஷ்டமி, நவமி மற்றும் தசமி',
+      content: `
+        <h3>🌙 மாதாந்திர திதி நாட்கள்</h3>
+        <p>மாதம் மற்றும் வருடத்தைத் தேர்வு செய்து திதி நாட்களைக் காணலாம்.</p>
+        <label for="tithiMonth" style="display:block;margin:12px 0 5px">மாதம் தேர்வு</label>
+        <input id="tithiMonth" type="month" style="width:100%;padding:12px;border-radius:8px">
+        <button id="tithiSearchButton" style="width:100%;padding:12px;margin-top:12px;background:#d8b65e;color:#173522;border:0;border-radius:8px;font-weight:bold">தேதிகளைக் கணக்கிடு</button>
+        <div id="tithiResults" style="margin-top:18px"></div>
+        <hr style="border-color:#d8b65e;margin:18px 0">
+        <h3>🗓️ கரிநாள்</h3>
+        <p>சரிபார்க்கப்பட்ட தமிழ் நாள்காட்டித் தேதிப் பட்டியல் விரைவில் இணைக்கப்படும்.</p>`
+    },
   ];
+
+  if (index === 4) {
+    const oldPage = document.getElementById('spiritualDetailPage');
+    oldPage?.remove();
+
+    const page = document.createElement('section');
+    page.id = 'spiritualDetailPage';
+    page.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow-y:auto;background:#fffdf5;color:#173522;padding:20px';
+    page.innerHTML = `
+      <h2 style="text-align:center;color:#173522;font-size:26px;font-weight:900">📅 முக்கிய தினங்கள்</h2>
+      <div style="display:grid;gap:14px;margin-top:24px">
+        ${[
+          ['🏛️','அரசு விடுமுறை நாட்கள்','government'],
+          ['🎉','பண்டிகை நாட்கள்','festival'],
+          ['💍','முகூர்த்த நாட்கள்','muhurtham'],
+          ['🪔','விரத நாட்கள்','viratham']
+        ].map(([icon,name,key]) => `
+          <button type="button" data-important-day="${key}" style="width:100%;padding:20px;text-align:left;background:linear-gradient(90deg,#123e2c,#1c6345);color:#f5d77a;border:1px solid #d8b65e;border-radius:14px;font-size:19px;font-weight:bold">
+            ${icon}　${name}　　›
+          </button>
+        `).join('')}
+      </div>
+      <button id="spiritualHomeButton" style="width:100%;padding:14px;margin-top:24px;background:#d8b65e;color:#173522;border:0;border-radius:10px;font-weight:bold">← முகப்புக்குத் திரும்பு</button>
+    `;
+    document.body.appendChild(page);
+
+
+    page.querySelector('#spiritualHomeButton').addEventListener('click', () => page.remove());
+    page.querySelectorAll('[data-important-day]').forEach(button => {
+      button.addEventListener('click', () => {
+        const names = {
+          government: 'அரசு விடுமுறை நாட்கள்',
+          festival: 'பண்டிகை நாட்கள்',
+          muhurtham: 'முகூர்த்த நாட்கள்',
+          viratham: 'விரத நாட்கள்'
+        };
+
+        const key = button.dataset.importantDay;
+        const months = ['ஜனவரி','பிப்ரவரி','மார்ச்','ஏப்ரல்','மே','ஜூன்','ஜூலை','ஆகஸ்ட்','செப்டம்பர்','அக்டோபர்','நவம்பர்','டிசம்பர்'];
+        const data = {
+          government: {
+            title:'அரசு விடுமுறை நாட்கள் – 2027',
+            rows:[
+              ['ஜனவரி','01','ஆங்கிலப் புத்தாண்டு'],['ஜனவரி','15','பொங்கல்'],['ஜனவரி','16','திருவள்ளுவர் நாள்'],['ஜனவரி','17','உழவர் திருநாள்'],['ஜனவரி','22','தைப்பூசம்'],['ஜனவரி','26','குடியரசு நாள்'],
+              ['மார்ச்','10','ரம்ஜான்'],['மார்ச்','26','புனித வெள்ளி'],['ஏப்ரல்','01','வங்கிகள் ஆண்டு கணக்கு முடிவு'],['ஏப்ரல்','07','தெலுங்கு வருடப் பிறப்பு'],['ஏப்ரல்','14','தமிழ்ப் புத்தாண்டு / அம்பேத்கர் பிறந்த நாள்'],['ஏப்ரல்','19','மகாவீர் ஜெயந்தி'],
+              ['மே','01','மே நாள்'],['மே','17','பக்ரீத்'],['ஜூன்','15','மொகரம்'],['ஆகஸ்ட்','15','சுதந்திர நாள் / மிலாதுன் நபி'],['ஆகஸ்ட்','25','கிருஷ்ண ஜெயந்தி'],['செப்டம்பர்','04','விநாயகர் சதுர்த்தி'],['அக்டோபர்','02','காந்தி ஜெயந்தி'],['அக்டோபர்','08','ஆயுத பூஜை'],['அக்டோபர்','09','விஜயதசமி'],['அக்டோபர்','28','தீபாவளி'],['டிசம்பர்','25','கிறிஸ்துமஸ்']
+            ]
+          },
+          festival: {
+            title:'பண்டிகை நாட்கள் – 2027',
+            rows:[
+              ['ஜனவரி','01','ஆங்கிலப் புத்தாண்டு'],['ஜனவரி','14','போகி'],['ஜனவரி','15','தைப்பொங்கல்'],['ஜனவரி','16','திருவள்ளுவர் நாள்'],['ஜனவரி','17','உழவர் திருநாள்'],['ஜனவரி','22','தைப்பூசம்'],
+              ['பிப்ரவரி','06','தை அமாவாசை'],['மார்ச்','06','மகா சிவராத்திரி'],['மார்ச்','15','காரடையான் நோன்பு'],['ஏப்ரல்','14','தமிழ்ப் புத்தாண்டு'],['ஆகஸ்ட்','13','வரலட்சுமி விரதம்'],['ஆகஸ்ட்','25','கிருஷ்ண ஜெயந்தி'],['செப்டம்பர்','04','விநாயகர் சதுர்த்தி'],['செப்டம்பர்','30','நவராத்திரி தொடக்கம்'],['அக்டோபர்','08','ஆயுத பூஜை'],['அக்டோபர்','09','விஜயதசமி'],['அக்டோபர்','28','தீபாவளி'],['நவம்பர்','04','சூரசம்ஹாரம்'],['டிசம்பர்','11','கார்த்திகை தீபம்'],['டிசம்பர்','25','கிறிஸ்துமஸ்']
+            ]
+          },
+          muhurtham: {
+            title:'சுப முகூர்த்த நாட்கள் – 2027',
+            rows:[
+              ['ஜனவரி','20, 28','சுப முகூர்த்தம்'],['பிப்ரவரி','08, 10, 11, 12, 18, 25, 26','சுப முகூர்த்தம்'],
+              ['மார்ச்','04, 10, 11, 12, 15, 17, 18, 24, 25','சுப முகூர்த்தம்'],
+              ['ஏப்ரல்','01, 04, 08, 11, 12, 18, 23, 25, 26','சுப முகூர்த்தம்'],
+              ['மே','03, 09, 12, 16, 17, 23, 26, 27, 28','சுப முகூர்த்தம்'],
+              ['ஜூன்','07, 10, 13, 14, 23, 24, 25','சுப முகூர்த்தம்'],
+              ['ஜூலை','05, 07, 09, 14, 16','சுப முகூர்த்தம்'],
+              ['ஆகஸ்ட்','20, 22, 23, 27, 29','சுப முகூர்த்தம்'],
+              ['செப்டம்பர்','03, 05, 12, 13','சுப முகூர்த்தம்'],
+              ['அக்டோபர்','20, 22, 27','சுப முகூர்த்தம்'],
+              ['நவம்பர்','01, 05, 08, 10, 11, 12, 15, 18, 25','சுப முகூர்த்தம்'],
+              ['டிசம்பர்','02, 05, 08, 09, 10','சுப முகூர்த்தம்']
+            ]
+          },
+          viratham: {
+            title:'விரத நாட்கள் – 2027',
+            rows:[
+              ['ஜனவரி','13','சஷ்டி'],['ஜனவரி','05, 20','பிரதோஷம்'],['ஜனவரி','03, 18','ஏகாதசி'],['ஜனவரி','25','சங்கடஹர சதுர்த்தி'],['ஜனவரி','18','கார்த்திகை'],
+              ['பிப்ரவரி','12','சஷ்டி'],['பிப்ரவரி','03, 18','பிரதோஷம்'],['பிப்ரவரி','02, 17','ஏகாதசி'],['பிப்ரவரி','24','சங்கடஹர சதுர்த்தி'],['பிப்ரவரி','14','கார்த்திகை'],
+              ['மார்ச்','13','சஷ்டி'],['மார்ச்','05, 20','பிரதோஷம்'],['மார்ச்','04, 18','ஏகாதசி'],['மார்ச்','25','சங்கடஹர சதுர்த்தி'],['மார்ச்','13','கார்த்திகை'],
+              ['ஏப்ரல்','12','சஷ்டி'],['ஏப்ரல்','04, 18','பிரதோஷம்'],['ஏப்ரல்','02, 17','ஏகாதசி'],['ஏப்ரல்','24','சங்கடஹர சதுர்த்தி'],['ஏப்ரல்','09','கார்த்திகை'],
+              ['மே','11','சஷ்டி'],['மே','04, 17','பிரதோஷம்'],['மே','02, 16','ஏகாதசி'],['மே','23','சங்கடஹர சதுர்த்தி'],['மே','07','கார்த்திகை'],
+              ['ஜூன்','09','சஷ்டி'],['ஜூன்','02, 16','பிரதோஷம்'],['ஜூன்','01, 14, 30','ஏகாதசி'],['ஜூன்','22','சங்கடஹர சதுர்த்தி'],['ஜூன்','03','கார்த்திகை'],
+              ['ஜூலை','08','சஷ்டி'],['ஜூலை','01, 15, 31','பிரதோஷம்'],['ஜூலை','14, 29','ஏகாதசி'],['ஜூலை','22','சங்கடஹர சதுர்த்தி'],['ஜூலை','01, 28','கார்த்திகை'],
+              ['ஆகஸ்ட்','07','சஷ்டி'],['ஆகஸ்ட்','14, 29','பிரதோஷம்'],['ஆகஸ்ட்','12, 28','ஏகாதசி'],['ஆகஸ்ட்','20','சங்கடஹர சதுர்த்தி'],['ஆகஸ்ட்','24','கார்த்திகை'],
+              ['செப்டம்பர்','05','சஷ்டி'],['செப்டம்பர்','13, 27','பிரதோஷம்'],['செப்டம்பர்','11, 26','ஏகாதசி'],['செப்டம்பர்','19','சங்கடஹர சதுர்த்தி'],['செப்டம்பர்','21','கார்த்திகை'],
+              ['அக்டோபர்','05','சஷ்டி'],['அக்டோபர்','12, 27','பிரதோஷம்'],['அக்டோபர்','11, 25','ஏகாதசி'],['அக்டோபர்','18','சங்கடஹர சதுர்த்தி'],['அக்டோபர்','18','கார்த்திகை'],
+              ['நவம்பர்','04','சஷ்டி'],['நவம்பர்','11, 25','பிரதோஷம்'],['நவம்பர்','10, 24','ஏகாதசி'],['நவம்பர்','17','சங்கடஹர சதுர்த்தி'],['நவம்பர்','14','கார்த்திகை'],
+              ['டிசம்பர்','03','சஷ்டி'],['டிசம்பர்','11, 25','பிரதோஷம்'],['டிசம்பர்','09, 23','ஏகாதசி'],['டிசம்பர்','16','சங்கடஹர சதுர்த்தி'],['டிசம்பர்','11','கார்த்திகை']
+            ]
+          }
+        };
+        const selected = data[key];
+        if (!selected) return;
+        const detail = document.createElement('div');
+        detail.style.cssText = 'position:fixed;inset:0;z-index:10000;overflow-y:auto;background:#062b1c;color:#f5d77a;padding:24px';
+        detail.innerHTML = `
+          <h2 style="text-align:center;font-size:25px;margin:12px 0 24px">${selected.title}</h2>
+          <div style="display:grid;gap:12px">
+            ${selected.rows.map(([month,dates,label]) => `
+              <article style="padding:15px 18px;background:linear-gradient(90deg,#123e2c,#1c6345);border:1px solid #d8b65e;border-radius:12px;display:grid;grid-template-columns:105px 1fr;gap:10px;align-items:center">
+                <strong style="font-size:17px">${month}</strong>
+                <div style="color:#fff;font-size:16px"><b style="color:#f5d77a">${dates}</b><div style="font-size:13px;margin-top:4px">${label}</div></div>
+              </article>
+            `).join('')}
+          </div>
+          <p style="font-size:12px;line-height:1.7;margin-top:20px;color:#fff">குறிப்பு: 2027 வெளியிடப்பட்ட நாள்காட்டி / பஞ்சாங்கப் பட்டியல்களின் அடிப்படையில். உள்ளூர் மரபு, திதி நேரம் மற்றும் குடும்ப வழக்கத்தின்படி மாறுபாடுகள் இருக்கலாம்.</p>
+          <button style="width:100%;padding:15px;margin-top:18px;background:linear-gradient(90deg,#f8e6a5,#c89b38);color:#173522;border:0;border-radius:12px;font-size:17px;font-weight:bold">← முக்கிய தினங்களுக்குத் திரும்பு</button>
+        `;
+        document.body.appendChild(detail);
+        detail.querySelector('button').addEventListener('click', () => detail.remove());
+
+      });
+    });
+    return;
+  }
 
   const selected = pages[index];
   if (!selected) return;
@@ -1538,6 +2130,64 @@ document.addEventListener('click', function(e) {
 
   document.body.appendChild(page);
 
+    if (index === 12) {
+      const dobInput = page.querySelector('#numerologyDob');
+      const calculateButton = page.querySelector('#numerologyCalculate');
+      const results = page.querySelector('#numerologyResults');
+
+      calculateButton.addEventListener('click', () => {
+        if (!dobInput.value) {
+          results.innerHTML = '<p style="color:#ffe28a">பிறந்த தேதியைத் தேர்வு செய்யவும்.</p>';
+          return;
+        }
+
+        const reduceNumber = value => {
+          while (value > 9) {
+            value = String(value).split('').reduce((sum, digit) => sum + Number(digit), 0);
+          }
+          return value;
+        };
+
+        const [year, month, day] = dobInput.value.split('-').map(Number);
+        const birthNumber = reduceNumber(day);
+        const destinyNumber = reduceNumber(
+          String(year).split('').concat(String(month).split(''), String(day).split(''))
+            .reduce((sum, digit) => sum + Number(digit), 0)
+        );
+
+        const meanings = {
+          1: 'தலைமைப் பண்பு, தன்னம்பிக்கை, சுய முயற்சி.',
+          2: 'அன்பு, ஒத்துழைப்பு, கற்பனைத் திறன்.',
+          3: 'படைப்பாற்றல், பேச்சுத் திறன், அறிவு.',
+          4: 'ஒழுக்கம், திட்டமிடல், கடின உழைப்பு.',
+          5: 'தகவல் தொடர்பு, மாற்றங்களை ஏற்கும் திறன்.',
+          6: 'குடும்பப் பாசம், பொறுப்பு, கலை ரசனை.',
+          7: 'ஆராய்ச்சி, ஆன்மிகச் சிந்தனை, ஆழ்ந்த அறிவு.',
+          8: 'நிர்வாகம், பொறுமை, இலக்கை நோக்கிய உழைப்பு.',
+          9: 'துணிவு, மனிதநேயம், சேவை மனப்பான்மை.'
+        };
+
+        results.innerHTML = `
+          <div style="padding:16px;margin-top:12px;background:#174a37;border:1px solid #d8b65e;border-radius:12px;color:white">
+            <h3 style="color:#f5d77a;text-align:center">✨ உங்கள் எண் கணிதப் பலன்</h3>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center;margin:15px 0">
+              <div style="padding:15px;background:#103d2b;border-radius:10px">
+                <small>பிறந்த எண்</small>
+                <div style="font-size:35px;color:#f5d77a;font-weight:bold">${birthNumber}</div>
+              </div>
+              <div style="padding:15px;background:#103d2b;border-radius:10px">
+                <small>விதி எண்</small>
+                <div style="font-size:35px;color:#f5d77a;font-weight:bold">${destinyNumber}</div>
+              </div>
+            </div>
+            <p><b style="color:#f5d77a">பிறந்த எண் ${birthNumber}:</b> ${meanings[birthNumber]}</p>
+            <p><b style="color:#f5d77a">விதி எண் ${destinyNumber}:</b> ${meanings[destinyNumber]}</p>
+          </div>`;
+      });
+    }
+
+
+
   if (index === 7) {
     const starSelect = page.querySelector('#pakshiNakshatra');
     const methodSelect = page.querySelector('#pakshiMethod');
@@ -1552,7 +2202,7 @@ document.addEventListener('click', function(e) {
       'காகம்', 'காகம்', 'காகம்', 'காகம்', 'காகம்',
       'கோழி', 'கோழி', 'கோழி', 'கோழி', 'கோழி',
       'மயில்', 'மயில்', 'மயில்', 'மயில்', 'மயில்', 'மயில்'
-    ];
+      ];
 
     const reverseBirdGroups = [
       'மயில்', 'மயில்', 'மயில்', 'மயில்', 'மயில்',
@@ -1589,7 +2239,7 @@ document.addEventListener('click', function(e) {
     });
   }
 
-  if (index === 4) {
+  if (index === 13) {
     const monthInput = page.querySelector('#tithiMonth');
     const searchButton = page.querySelector('#tithiSearchButton');
     const results = page.querySelector('#tithiResults');
@@ -1814,165 +2464,116 @@ document.addEventListener('click', function(e) {
     });
   }
 
-  if (index === 5) {
-    const yearSelect = page.querySelector('#vastuYear');
-    const daysResults = page.querySelector('#vastuDaysResults');
-
-    const vastuDays = {
-      2026: [
-        ['26 ஜனவரி', 'தை 12', 'திங்கள்', '10:41 – 11:17'],
-        ['6 மார்ச்', 'மாசி 22', 'வெள்ளி', '10:32 – 11:08'],
-        ['23 ஏப்ரல்', 'சித்திரை 10', 'வியாழன்', '08:54 – 09:30'],
-        ['4 ஜூன்', 'வைகாசி 21', 'வியாழன்', '09:58 – 10:34'],
-        ['27 ஜூலை', 'ஆடி 11', 'திங்கள்', '07:44 – 08:20'],
-        ['23 ஆகஸ்ட்', 'ஆவணி 6', 'ஞாயிறு', '07:23 – 07:59'],
-        ['28 அக்டோபர்', 'ஐப்பசி 11', 'புதன்', '07:44 – 08:20'],
-        ['24 நவம்பர்', 'கார்த்திகை 8', 'செவ்வாய்', '11:29 – 12:05']
-      ],
-      2027: [
-        ['26 ஜனவரி', 'தை 12', 'செவ்வாய்', '10:41 – 11:17'],
-        ['6 மார்ச்', 'மாசி 22', 'சனி', '10:32 – 11:08'],
-        ['23 ஏப்ரல்', 'சித்திரை 10', 'வெள்ளி', '08:54 – 09:30'],
-        ['4 ஜூன்', 'வைகாசி 21', 'வெள்ளி', '09:58 – 10:34'],
-        ['27 ஜூலை', 'ஆடி 11', 'செவ்வாய்', '07:44 – 08:20'],
-        ['23 ஆகஸ்ட்', 'ஆவணி 6', 'திங்கள்', '07:23 – 07:59'],
-        ['28 அக்டோபர்', 'ஐப்பசி 11', 'வியாழன்', '07:44 – 08:20'],
-        ['24 நவம்பர்', 'கார்த்திகை 8', 'புதன்', '11:29 – 12:05']
-      ]
-    };
-
-    const renderVastuDays = () => {
-      const days = vastuDays[yearSelect.value] || [];
-      daysResults.innerHTML = `
-        <div style="display:grid;grid-template-columns:1fr;gap:10px">
-          ${days.map((day, i) => `
-            <div style="padding:13px;border:1px solid #d8b65e;border-radius:12px;background:#174a37;color:white;line-height:1.8">
-              <div style="font-weight:bold;color:#f5d77a;font-size:17px">${i + 1}. ${day[0]} ${yearSelect.value}</div>
-              <div>தமிழ் தேதி: ${day[1]}</div>
-              <div>கிழமை: ${day[2]}</div>
-              <div style="font-weight:bold;color:#f5d77a">வாஸ்து நேரம்: ${day[3]}</div>
-            </div>
-          `).join('')}
-        </div>
-      `;
-    };
-
-    yearSelect.addEventListener('change', renderVastuDays);
-    renderVastuDays();
-  }
 
 
   if (index === 8) {
-    const birthInput = page.querySelector('#numBirthDate');
-    const nameInput = page.querySelector('#numName');
-    const methodInput = page.querySelector('#numMethod');
-    const calculateButton = page.querySelector('#numCalculate');
-    const results = page.querySelector('#numResults');
+    const partInput = page.querySelector("#palliBodyPart");
+    const sideInput = page.querySelector("#palliSide");
+    const genderInput = page.querySelector("#palliGender");
+    const results = page.querySelector("#palliResults");
 
-    const reduceNumber = (n, keepMaster = true) => {
-      while (n > 9) {
-        if (keepMaster && [11, 22, 33].includes(n)) return n;
-        n = String(n).split('').reduce((sum, digit) => sum + Number(digit), 0);
-      }
-      return n;
+    const data = {
+      "ஆண்": [
+        ["கழுத்து","வலது","பகை அல்லது கருத்து வேறுபாடு ஏற்படலாம்."],
+        ["கழுத்து","இடது","காரிய வெற்றி கிடைக்கும்."],
+        ["தோள்","வலது","ஆரோக்கியம் உண்டாகும்."],
+        ["தோள்","இடது","சத்ரு தொடர்பான சிக்கல் ஏற்படலாம்."],
+        ["தலை","*","பிரச்சினைகள் ஏற்படலாம்."],
+        ["உச்சந்தலை","*","மரண பயம் ஏற்படலாம்."],
+        ["முகம்","*","எதிர்பாராத செல்வம் வந்து சேரும்."],
+        ["கண்","இடது","நல்ல செய்தி கிடைக்கும்."],
+        ["கண்","வலது","எடுத்த காரியம் தோல்வியடையலாம்."],
+        ["நெற்றி","*","அன்புக்குரியவர்களிடமிருந்து பிரியும் நிலை ஏற்படலாம்."],
+        ["கன்னம்","வலது","மோசமான செய்தியைக் கேட்கலாம்."],
+        ["காது","இடது","பணம் கிடைக்கும் யோகம் உண்டு."],
+        ["மேல் உதடு","*","சண்டை அல்லது வாக்குவாதம் ஏற்படலாம்."],
+        ["கீழ் உதடு","*","பணவரவு ஏற்படலாம்."],
+        ["இரு உதடுகள்","*","மரணச் செய்தி வரும் எனக் கூறப்படுகிறது."],
+        ["வாய்","*","உடல்நலம் பாதிக்கப்படலாம்."],
+        ["பின்புறம்","இடது","வெற்றி அல்லது ஆதாயம் கிடைக்கலாம்."],
+        ["மணிக்கட்டு","*","வீட்டை மாற்றியமைக்கும் அல்லது அழகுபடுத்தும் பணி நடைபெறலாம்."],
+        ["கை","*","பண இழப்பு ஏற்படலாம்."],
+        ["விரல்கள்","*","பழைய நண்பர்களைச் சந்திக்கும் வாய்ப்பு உண்டு."],
+        ["கை","வலது","சிக்கல்களைச் சந்திக்கலாம்."],
+        ["கை","இடது","அவமானம் ஏற்படலாம்."],
+        ["தொடை","*","ஆடைகளை இழக்க நேரிடலாம்."],
+        ["மீசை","*","கடினமான காலங்களைக் கடக்கலாம்."],
+        ["பாதம்","*","சவாலான காலகட்டத்தை எதிர்கொள்ளலாம்."],
+        ["பாதத்தின் பின்புறம்","*","பயணத்திற்குத் தயாராகுங்கள்."],
+        ["கால் விரல்கள்","*","உடல்நலக் குறைவு ஏற்படலாம்."]
+      ],
+      "பெண்": [
+        ["கழுத்து","வலது","பகை அல்லது கருத்து வேறுபாடு ஏற்படலாம்."],
+        ["கழுத்து","இடது","காரிய வெற்றி கிடைக்கும்."],
+        ["தோள்","வலது","ஆரோக்கியம் உண்டாகும்."],
+        ["தோள்","இடது","சத்ரு தொடர்பான சிக்கல் ஏற்படலாம்."],
+        ["தலை","*","மரண பயம் ஏற்படலாம் எனக் கூறப்படுகிறது."],
+        ["தலைமுடி பின்னல்","*","நோய் குறித்த குழப்பம் ஏற்படலாம்."],
+        ["கண்","இடது","கணவர் அல்லது காதலர் அன்பு செலுத்துவர்."],
+        ["கண்","வலது","மன அழுத்தம் ஏற்படலாம்."],
+        ["கன்னம்","வலது","ஆண் குழந்தைப் பிறக்கும் எனக் கூறப்படுகிறது."],
+        ["காது","வலது","பொருளாதார ரீதியான லாபம் கிடைக்கலாம்."],
+        ["மேல் உதடு","*","வாக்குவாதம் அல்லது சச்சரவு ஏற்படலாம்."],
+        ["கீழ் உதடு","*","புதிய பொருள்கள் கிடைக்கலாம்."],
+        ["இரு உதடுகள்","*","வாக்குவாதம் அல்லது சச்சரவு ஏற்படலாம்."],
+        ["முதுகு","*","மரணச் செய்தி கேட்க நேரிடலாம் எனக் கூறப்படுகிறது."],
+        ["நகங்கள்","*","மோதல் அல்லது சச்சரவு ஏற்படலாம்."],
+        ["கைகள்","*","பொருளாதார ஆதாயம் கிடைக்கலாம்."],
+        ["கை","இடது","மன அழுத்தம் ஏற்படலாம்."],
+        ["விரல்கள்","*","புதிய ஆபரணங்கள் கிடைக்கலாம்."],
+        ["கை","வலது","மகிழ்ச்சியான தருணங்கள் அமையலாம்."],
+        ["தோள்பட்டை","*","ஆபரணங்கள் கிடைக்கலாம்."],
+        ["தொடை","*","காதல் சார்ந்த சூழல் அமையலாம்."],
+        ["முழங்கால்","*","அன்பும் பாசமும் கிடைக்கலாம்."],
+        ["கணுக்கால்","*","சிக்கல் அல்லது சிரமம் ஏற்படலாம்."],
+        ["கெண்டைக்கால்","*","வீட்டிற்கு விருந்தினர்கள் வரலாம்."],
+        ["கால்","வலது","தோல்வி அல்லது பின்னடைவு ஏற்படலாம்."],
+        ["கால் விரல்கள்","*","ஆண் குழந்தை பிறக்கும் எனக் கூறப்படுகிறது."]
+      ]
     };
 
-    const meanings = {
-      1: 'தலைமை, தன்னம்பிக்கை, சுயமுயற்சி',
-      2: 'ஒத்துழைப்பு, பொறுமை, உணர்வுப்பூர்வம்',
-      3: 'படைப்பாற்றல், பேச்சுத்திறன், மகிழ்ச்சி',
-      4: 'ஒழுக்கம், திட்டமிடல், உழைப்பு',
-      5: 'மாற்றம், பயணம், தொடர்புத்திறன்',
-      6: 'குடும்பம், அன்பு, பொறுப்பு',
-      7: 'ஆராய்ச்சி, ஆன்மிகம், சிந்தனை',
-      8: 'நிர்வாகம், இலக்கு, முயற்சி',
-      9: 'கருணை, சேவை, தைரியம்',
-      11: 'உள்ளுணர்வு, ஊக்கம், ஆன்மிகச் சிந்தனை',
-      22: 'பெரிய திட்டங்கள், கட்டமைப்பு, செயல்திறன்',
-      33: 'அன்பு, வழிகாட்டுதல், சேவை'
+    const updateParts = () => {
+      const rows = data[genderInput.value];
+      const selected = partInput.value;
+      const names = [...new Set([...rows.map(row => row[0]), "கழுத்து", "தோள்"])];
+      partInput.innerHTML = names.map(name =>
+        `<option value="${name}">${name}</option>`
+      ).join("");
+      if (names.includes(selected)) partInput.value = selected;
+      updateSides();
     };
 
-    const tables = {
-      chaldean: {
-        A:1,I:1,J:1,Q:1,Y:1,
-        B:2,K:2,R:2,
-        C:3,G:3,L:3,S:3,
-        D:4,M:4,T:4,
-        E:5,H:5,N:5,X:5,
-        U:6,V:6,W:6,
-        O:7,Z:7,
-        F:8,P:8
-      },
-      pythagorean: {
-        A:1,J:1,S:1,
-        B:2,K:2,T:2,
-        C:3,L:3,U:3,
-        D:4,M:4,V:4,
-        E:5,N:5,W:5,
-        F:6,O:6,X:6,
-        G:7,P:7,Y:7,
-        H:8,Q:8,Z:8,
-        I:9,R:9
-      }
+    const updateSides = () => {
+      sideInput.innerHTML = `
+        <option value="வலது">வலது</option>
+        <option value="இடது">இடது</option>
+      `;
+      sideInput.disabled = false;
     };
 
-    calculateButton.addEventListener('click', () => {
-      const birth = birthInput.value;
-      const name = nameInput.value.trim().toUpperCase();
-      const method = methodInput.value;
+    genderInput.addEventListener("change", updateParts);
+    partInput.addEventListener("change", updateSides);
+    updateParts();
 
-      if (!birth) {
-        results.innerHTML = '<p>தயவுசெய்து பிறந்த தேதியைத் தேர்வு செய்யவும்.</p>';
-        return;
-      }
-
-      const date = new Date(birth + 'T12:00:00');
-      if (Number.isNaN(date.getTime()) || date > new Date()) {
-        results.innerHTML = '<p>சரியான பிறந்த தேதியை உள்ளிடவும்.</p>';
-        return;
-      }
-
-      if (!name || !/^[A-Z ]+$/.test(name)) {
-        results.innerHTML = '<p>பெயரை ஆங்கில எழுத்துக்களில் மட்டும் உள்ளிடவும்.</p>';
-        return;
-      }
-
-      const birthNumber = reduceNumber(date.getDate(), false);
-      const destinySum = birth.replace(/-/g, '').split('').reduce(
-        (sum, digit) => sum + Number(digit), 0
+    page.querySelector("#palliCalculate").addEventListener("click", () => {
+      const gender = genderInput.value;
+      const part = partInput.value;
+      const side = sideInput.value;
+      const match = data[gender].find(row =>
+        row[0] === part && (row[1] === side || row[1] === "*")
       );
-      const destinyNumber = reduceNumber(destinySum);
-
-      const letterTable = tables[method];
-      const letters = name.replace(/[^A-Z]/g, '').split('');
-      const nameTotal = letters.reduce((sum, letter) => sum + (letterTable[letter] || 0), 0);
-      const nameNumber = reduceNumber(nameTotal);
-
-      const methodName = method === 'chaldean' ? 'Chaldean' : 'Pythagorean';
-      const luckyNumbers = [...new Set([birthNumber, destinyNumber, nameNumber])];
-
-      const card = (title, number, description) => `
-        <div style="padding:14px;margin:10px 0;border:1px solid #d8b65e;border-radius:12px;background:#174a37;color:white">
-          <div style="color:#f5d77a;font-weight:bold">${title}</div>
-          <div style="font-size:30px;font-weight:bold">${number}</div>
-          <div>${description}</div>
-        </div>`;
 
       results.innerHTML = `
-        <h3 style="color:#f5d77a">✨ உங்கள் எண் கணித முடிவுகள்</h3>
-        ${card('பிறந்த எண்', birthNumber, meanings[birthNumber])}
-        ${card('விதி எண்', destinyNumber, meanings[destinyNumber])}
-        ${card('பெயர் எண் — ' + methodName, nameNumber, meanings[nameNumber])}
-        <div style="padding:14px;margin-top:12px;border:1px solid #d8b65e;border-radius:12px">
-          <h3 style="color:#f5d77a">🍀 உங்கள் எண்கள்</h3>
-          <p style="font-size:22px;font-weight:bold">${luckyNumbers.join(' • ')}</p>
-          <p>பெயர் எண் மொத்தம்: ${nameTotal}</p>
-        </div>
-        <p style="font-size:12px;margin-top:12px">இவை பாரம்பரிய எண் கணித முறைகளின் அடிப்படையிலான நம்பிக்கை சார்ந்த விளக்கங்கள் மட்டுமே.</p>
-      `;
+        <div style="padding:16px;border:1px solid #d8b65e;border-radius:12px;background:#174a37;color:white;line-height:1.9">
+          <h3 style="color:#f5d77a">🦎 பாரம்பரிய பல்லி விழும் பலன்</h3>
+          <p><b>பாலினம்:</b> ${gender}</p>
+          <p><b>உடல் பகுதி:</b> ${part}</p>
+          <p><b>பக்கம்:</b> ${side === "*" ? "பொதுவானது" : side}</p>
+          <p style="font-size:18px;color:#f5d77a"><b>பலன்:</b> ${match ? match[2] : "இந்தத் தேர்வுக்கான தகவல் இல்லை."}</p>
+          
+        </div>`;
     });
   }
-
 
   if (index === 9) {
     const monthInput = page.querySelector('#panchakaMonth');
@@ -2051,3 +2652,173 @@ document.addEventListener('click', function(e) {
 
   page.querySelector('#spiritualHomeButton').addEventListener('click', () => page.remove());
 });
+
+
+// அகத்தியர் ஆன்மீக நூலகம் - PDF.js வாசிப்பான்
+(() => {
+  const books = [
+    "அகத்தியர் 2000 பாகம் 1.pdf",
+    "அகத்தியர் 2000 பாகம் 2.pdf",
+    "அகத்தியர் 2000 பாகம் 3.pdf",
+    "அகத்தியர் அருளிய அறுபத்தி நாலு சித்துக்கள்.pdf",
+    "அகத்தியர் தைல முறைகள்.pdf",
+    "அகத்தியர்.pdf",
+    "அகத்தியர்_அந்தரங்க_தீட்சா_விதி.pdf",
+    "அகத்தியர்_இடைப்பாகம்_நானூறு_பாகம்_ஓன்று.pdf",
+    "அகத்தியர்_கற்ப_தீட்சை.pdf",
+    "அகத்தியர்_தற்கசாத்திரம்_வேறு_பிரதி.pdf",
+    "அகத்தியர்_பன்னிருகாண்டம்_இருநூறு.pdf",
+    "அகத்தியர்_பன்னீராயிரம்_தொகுப்பு.pdf",
+    "அகத்தியர்_பரிபூரணம்.pdf",
+    "அகத்தியர்_பாலவாகடம்_முன்னூறு.pdf",
+    "அகத்தியர்_பூரண_சூத்திரம்_இருநூற்றிப்பதினாறு_வேறு_பதிப்பு.pdf",
+    "அகத்தியர்_யாலநிகண்டு.pdf",
+    "அகத்தியர்_வைத்திய_இரத்தினச்சுருக்கம்_வேறு_பிரதி.pdf",
+    "ஏழு_நூற்றொகுதி_கோரக்கர்.pdf",
+    "கோரக்கர் அருளிய ரவிமேகலை 75.pdf"
+  ];
+
+  let pdfjsPromise;
+  const getPdfJs = async () => {
+    if (!pdfjsPromise) {
+      pdfjsPromise = Promise.all([
+        import("pdfjs-dist"),
+        import("pdfjs-dist/build/pdf.worker.min.mjs?url")
+      ]).then(([pdfjs, worker]) => {
+        pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
+        return pdfjs;
+      });
+    }
+    return pdfjsPromise;
+  };
+
+  const renderLibrary = () => {
+    const list = document.getElementById("agathiyarBookList");
+    if (!list || list.dataset.ready) return;
+    list.dataset.ready = "true";
+
+    const draw = query => {
+      const filtered = books.filter(file =>
+        file.replaceAll("_", " ").toLowerCase().includes(query.toLowerCase())
+      );
+      list.innerHTML = filtered.length ? filtered.map(file => `
+        <article style="padding:15px 10px;text-align:center;background:linear-gradient(145deg,#fff9e8,#f2dfae);border:1px solid #d8b65e;border-radius:13px;color:#173522;box-shadow:0 3px 8px #10271955">
+          <div style="font-size:35px;margin-bottom:7px">📕</div>
+          <h3 style="font-size:14px;line-height:1.6;min-height:48px;margin:5px 0 10px">${file.replace(/\.pdf$/i,"").replaceAll("_"," ")}</h3>
+          <button type="button" data-library-file="${encodeURIComponent(file)}" style="width:100%;padding:10px;background:#174a37;color:#f5d77a;border:1px solid #d8b65e;border-radius:9px;font-weight:bold">📖 படிக்க</button>
+        </article>
+      `).join("") : '<p style="grid-column:1/-1;text-align:center">புத்தகம் கிடைக்கவில்லை.</p>';
+    };
+
+    draw("");
+    document.getElementById("agathiyarBookSearch")?.addEventListener("input", e => draw(e.target.value));
+  };
+
+  const openReader = async encodedFile => {
+    const file = decodeURIComponent(encodedFile);
+    let viewer = document.getElementById("agathiyarPdfReader");
+
+    if (!viewer) {
+      viewer = document.createElement("div");
+      viewer.id = "agathiyarPdfReader";
+      viewer.style.cssText = "position:fixed;inset:0;z-index:100000;background:#102719;display:none;flex-direction:column;padding:8px;box-sizing:border-box";
+      viewer.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;color:#f5d77a">
+          <strong>📚 நூல் வாசிப்பு</strong>
+          <button type="button" id="closeAgathiyarReader" style="padding:9px 14px;background:#d8b65e;color:#173522;border:0;border-radius:8px;font-weight:bold">✕ மூடு</button>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:12px;padding:8px;background:#24563d;border-radius:8px">
+          <button id="pdfPrev" style="padding:8px 13px">◀ முந்தைய</button>
+          <span id="pdfPageInfo" style="color:white">பக்கம் -</span>
+          <button id="pdfNext" style="padding:8px 13px">அடுத்தது ▶</button>
+        </div>
+        <div id="pdfStatus" style="color:#f5d77a;text-align:center;padding:8px">PDF ஏற்றப்படுகிறது...</div>
+        <div id="pdfCanvasArea" style="flex:1;overflow:auto;text-align:center;background:#e8e8e8;border-radius:8px;padding:8px">
+          <canvas id="agathiyarPdfCanvas" style="max-width:100%;height:auto;background:white;box-shadow:0 2px 8px #555"></canvas>
+        </div>`;
+      document.body.appendChild(viewer);
+
+      viewer.querySelector("#closeAgathiyarReader").addEventListener("click", () => {
+        viewer.style.display = "none";
+      });
+    }
+
+    viewer.style.display = "flex";
+    const status = viewer.querySelector("#pdfStatus");
+    const canvas = viewer.querySelector("#agathiyarPdfCanvas");
+    const ctx = canvas.getContext("2d");
+    const info = viewer.querySelector("#pdfPageInfo");
+    const prev = viewer.querySelector("#pdfPrev");
+    const next = viewer.querySelector("#pdfNext");
+
+    status.textContent = "PDF ஏற்றப்படுகிறது...";
+    info.textContent = "பக்கம் -";
+
+    try {
+      const pdfjs = await getPdfJs();
+      const pdf = await pdfjs.getDocument({
+        url: "/books/" + encodeURIComponent(file)
+      }).promise;
+
+      let currentPage = 1;
+      let renderTask = null;
+
+      const showPage = async () => {
+        if (renderTask) {
+          try { renderTask.cancel(); } catch (_) {}
+          renderTask = null;
+        }
+
+        status.textContent = "பக்கம் ஏற்றப்படுகிறது...";
+        const page = await pdf.getPage(currentPage);
+        const base = page.getViewport({ scale: 1 });
+        const area = viewer.querySelector("#pdfCanvasArea");
+        const scale = Math.min((area.clientWidth - 20) / base.width, 2);
+        const viewport = page.getViewport({ scale: Math.max(scale, 0.5) });
+        const ratio = window.devicePixelRatio || 1;
+
+        canvas.width = Math.floor(viewport.width * ratio);
+        canvas.height = Math.floor(viewport.height * ratio);
+        canvas.style.width = Math.floor(viewport.width) + "px";
+        canvas.style.height = Math.floor(viewport.height) + "px";
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+        renderTask = page.render({ canvasContext: ctx, viewport });
+        await renderTask.promise;
+
+        info.textContent = `பக்கம் ${currentPage} / ${pdf.numPages}`;
+        status.textContent = "";
+        prev.disabled = currentPage <= 1;
+        next.disabled = currentPage >= pdf.numPages;
+      };
+
+      prev.onclick = async () => {
+        if (currentPage > 1) {
+          currentPage--;
+          await showPage();
+        }
+      };
+      next.onclick = async () => {
+        if (currentPage < pdf.numPages) {
+          currentPage++;
+          await showPage();
+        }
+      };
+
+      await showPage();
+    } catch (error) {
+      console.error("PDF reader error:", error);
+      status.textContent = "PDF பிழை: " + (error?.message || String(error));
+    }
+  };
+
+  document.addEventListener("click", e => {
+    const button = e.target.closest("[data-library-file]");
+    if (button) openReader(button.dataset.libraryFile);
+  });
+
+  renderLibrary();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", renderLibrary, { once: true });
+  }
+})();

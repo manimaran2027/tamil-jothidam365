@@ -16,6 +16,7 @@
     "@capacitor/cli": "^9.2.0",
     "@capacitor/core": "^9.2.0",
     "@capacitor/local-notifications": "^9.0.1",
-    "@ishubhamx/panchangam-js": "^3.0.0"
+    "@ishubhamx/panchangam-js": "^3.0.0",
+    "pdfjs-dist": "^6.5.438"
   }
 }
