@@ -3319,7 +3319,7 @@ async function startAdMobTestBanner() {
       adId: 'ca-app-pub-3940256099942544/6300978111',
       adSize: BannerAdSize.ADAPTIVE_BANNER,
       position: BannerAdPosition.BOTTOM_CENTER,
-      margin: 0,
+      margin: 70,
       isTesting: true
     });
 
