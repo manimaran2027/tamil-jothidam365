@@ -77,6 +77,7 @@ import './style.css'
 import { getPanchangam, Observer, findSankrantisInRange, getKundli } from '@ishubhamx/panchangam-js'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { Capacitor } from '@capacitor/core'
+import { AdMob, AdmobConsentStatus, BannerAdSize, BannerAdPosition } from '@capacitor-community/admob'
 import { nakshatraOrder, rasiNames, calculateMarriagePorutham } from './marriageMatching.js'
 import { dailyTimes2027, weeklyTimePatterns2027 } from './dailyTimes2027.js'
 
@@ -1752,7 +1753,17 @@ window.showRasi = function(index) {
     </div>`;
 
   document.body.appendChild(popup);
-  document.getElementById('closeRasi').onclick = () => popup.remove();
+
+  if (!window.history.state?.rasiPopup) {
+    window.history.pushState({ rasiPopup: true }, '', window.location.href);
+  }
+
+  document.getElementById('closeRasi').onclick = () => {
+    popup.remove();
+    if (window.history.state?.rasiPopup) {
+      window.history.back();
+    }
+  };
 }
 
 function getGPS() {
@@ -1778,6 +1789,198 @@ function getGPS() {
 }
 
 showCalendar(11.9401, 79.4861, 'விழுப்புரம்')
+
+// தினசரி காலை 6 மணி பஞ்சாங்க அறிவிப்புகள்
+async function setupDailyPanchangamNotifications() {
+  if (!Capacitor.isNativePlatform()) return;
+
+  try {
+    let permission = await LocalNotifications.checkPermissions();
+
+    if (permission.display !== 'granted') {
+      permission = await LocalNotifications.requestPermissions();
+    }
+
+    if (permission.display !== 'granted') {
+      console.warn('Notification permission not granted');
+      return;
+    }
+
+    await LocalNotifications.createChannel({
+      id: 'daily-panchangam',
+      name: 'தினசரி பஞ்சாங்க அறிவிப்பு',
+      description: 'தினமும் காலை 6 மணிக்கு தமிழ் பஞ்சாங்கம்',
+      importance: 4,
+      vibration: true
+    });
+
+    const lat = window.spiritualCalendarData?.latitude ?? 11.9401;
+    const lon = window.spiritualCalendarData?.longitude ?? 79.4861;
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const rangeStart = new Date(today);
+    rangeStart.setDate(rangeStart.getDate() - 40);
+
+    const rangeEnd = new Date(today);
+    rangeEnd.setDate(rangeEnd.getDate() + 31);
+
+    const sankrantis = findSankrantisInRange(rangeStart, rangeEnd);
+
+    const monthNames = [
+      'சித்திரை', 'வைகாசி', 'ஆனி', 'ஆடி',
+      'ஆவணி', 'புரட்டாசி', 'ஐப்பசி', 'கார்த்திகை',
+      'மார்கழி', 'தை', 'மாசி', 'பங்குனி'
+    ];
+
+    const monthStarts = sankrantis.map(item => {
+      const local = new Date(item.exactTime.getTime() + 330 * 60000);
+
+      const ingressDate = new Date(
+        local.getUTCFullYear(),
+        local.getUTCMonth(),
+        local.getUTCDate(),
+        12
+      );
+
+      const ingressP = getPanchangam(
+        ingressDate,
+        new Observer(lat, lon, 6),
+        { timezoneOffset: 330 }
+      );
+
+      let startKey = Date.UTC(
+        local.getUTCFullYear(),
+        local.getUTCMonth(),
+        local.getUTCDate()
+      );
+
+      if (item.exactTime > new Date(ingressP.sunset)) {
+        startKey += 86400000;
+      }
+
+      return { rashi: item.rashi, startKey };
+    });
+
+    const notifications = [];
+
+    for (let i = 0; i < 30; i++) {
+      const day = new Date(today);
+      day.setDate(day.getDate() + i);
+
+      const at = new Date(day);
+      at.setHours(6, 0, 0, 0);
+
+      if (at <= new Date()) continue;
+
+      const p = getPanchangam(
+        day,
+        new Observer(lat, lon, 6),
+        { timezoneOffset: 330 }
+      );
+
+      const checkTime = new Date(day);
+      checkTime.setHours(6, 0, 0, 0);
+
+      const tithi = p.tithis.find(item =>
+        item.startTime.getTime() <= checkTime.getTime() &&
+        checkTime.getTime() < item.endTime.getTime()
+      ) || p.tithis[0];
+
+      const nakshatra = p.nakshatras.find(item =>
+        item.startTime.getTime() <= checkTime.getTime() &&
+        checkTime.getTime() < item.endTime.getTime()
+      ) || p.nakshatras[0];
+
+      const dayKey = Date.UTC(
+        day.getFullYear(),
+        day.getMonth(),
+        day.getDate()
+      );
+
+      const currentMonth = monthStarts
+        .filter(item => item.startKey <= dayKey)
+        .sort((a, b) => a.startKey - b.startKey)
+        .at(-1);
+
+      if (!currentMonth || !tithi || !nakshatra) continue;
+
+      const tamilDate = Math.floor(
+        (dayKey - currentMonth.startKey) / 86400000
+      ) + 1;
+
+      const englishDate = day.toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric'
+      });
+
+      const tamilTithi = getTamilTithi(tithi);
+      const tamilStar =
+        tamilNakshatra[nakshatra.name] || nakshatra.name;
+
+      const body =
+        `ஆங்கில தேதி: ${englishDate}\n` +
+        `தமிழ் தேதி: ${monthNames[currentMonth.rashi]} ${tamilDate}\n` +
+        `திதி: ${tamilTithi}\n` +
+        `நட்சத்திரம்: ${tamilStar}\n\n` +
+        `இன்றைய நாள் நல்ல நாளாக அமையட்டும் 🌸\n` +
+        `மேலும் தகவல் தெரிய ஆப் open செய்க`;
+
+      const dateId = Number(
+        `${day.getFullYear()}${String(day.getMonth() + 1).padStart(2, '0')}${String(day.getDate()).padStart(2, '0')}`
+      );
+
+      notifications.push({
+        id: (dateId % 2000000000) + 1,
+        title: '🪔 நட்சத்திரா காலண்டர்',
+        body,
+        channelId: 'daily-panchangam',
+        schedule: {
+          at,
+          allowWhileIdle: true
+        },
+        isExactNotification: true
+      });
+    }
+
+    if (!notifications.length) return;
+
+    const pending = await LocalNotifications.getPending();
+    const newIds = new Set(notifications.map(item => item.id));
+
+    const oldIds = (pending.notifications || [])
+      .filter(item => newIds.has(item.id))
+      .map(item => ({ id: item.id }));
+
+    if (oldIds.length) {
+      await LocalNotifications.cancel({ notifications: oldIds });
+    }
+
+    await LocalNotifications.schedule({ notifications });
+
+    console.log(
+      'Daily Panchangam notifications scheduled:',
+      notifications.length
+    );
+
+  } catch (error) {
+    console.error('Daily notification setup error:', error);
+  }
+}
+
+// Notification-ஐத் தொட்டால் App திறக்கும்
+LocalNotifications.addListener(
+  'localNotificationActionPerformed',
+  () => {
+    window.location.reload();
+  }
+);
+
+// App தொடங்கியதும் அனுமதி பெற்று அறிவிப்புகளை அமைத்தல்
+setupDailyPanchangamNotifications();
+
 
 // திருமணப் பொருத்தம் கணக்கீடு
 document.addEventListener('click', function(e) {
@@ -2253,6 +2456,7 @@ document.addEventListener('click', function(e) {
         const selected = data[key];
         if (!selected) return;
         const detail = document.createElement('div');
+        detail.id = 'importantDayDetail';
         detail.style.cssText = 'position:fixed;inset:0;z-index:10000;overflow-y:auto;background:#062b1c;color:#f5d77a;padding:24px';
         detail.innerHTML = `
           <h2 style="text-align:center;font-size:25px;margin:12px 0 24px">${selected.title}</h2>
@@ -2824,6 +3028,81 @@ document.addEventListener('click', function(e) {
 });
 
 
+
+// Browser Back + Android Mobile Back Button மற்றும் Back Gesture Navigation
+function handleAppBack() {
+  const importantDetail = document.getElementById('importantDayDetail');
+  if (importantDetail) {
+    importantDetail.remove();
+    return true;
+  }
+
+  const detail = document.getElementById('spiritualDetailPage');
+  if (detail) {
+    const home = detail.querySelector('#spiritualHomeButton');
+    if (home) home.click();
+    else detail.remove();
+    return true;
+  }
+
+  const monthPage = document.getElementById('monthlyCalendarPage');
+  if (monthPage && getComputedStyle(monthPage).display !== 'none') {
+    document.getElementById('monthlyCalendarBack')?.click();
+    return true;
+  }
+
+  const visiblePage = [...document.querySelectorAll(
+    '#marriagePage, #kundliPage, #rasiPage, #dailyPanchangPage, #vastuDaysPage'
+  )].find(el => getComputedStyle(el).display !== 'none');
+
+  if (visiblePage) {
+    document.querySelector('[data-home-page]')?.click();
+    return true;
+  }
+  return false;
+}
+
+if (!window.history.state?.appHome) {
+  window.history.replaceState({ appHome: true }, '', window.location.href);
+}
+
+document.addEventListener('click', event => {
+  const openPage = event.target.closest(
+    '[data-open-page], [data-spiritual-page], [data-important-day], #monthlyCalendarToggle'
+  );
+  if (!openPage) return;
+  setTimeout(() => {
+    window.history.pushState({ appPage: true }, '', window.location.href);
+  }, 0);
+});
+
+window.addEventListener('popstate', () => {
+  const pdfReader = document.getElementById('agathiyarPdfReader');
+  if (pdfReader && pdfReader.style.display !== 'none') {
+    pdfReader.style.display = 'none';
+    return;
+  }
+
+  const rasiPopup = document.getElementById('rasiPopup');
+  if (rasiPopup) {
+    rasiPopup.remove();
+    return;
+  }
+  handleAppBack();
+});
+
+import('@capacitor/app').then(({ App: CapacitorApp }) => {
+  CapacitorApp.addListener('backButton', () => {
+    const pdfReader = document.getElementById('agathiyarPdfReader');
+    if (pdfReader && pdfReader.style.display !== 'none') {
+      pdfReader.style.display = 'none';
+      if (window.history.state?.agathiyarReader) window.history.back();
+      return;
+    }
+    if (!handleAppBack()) CapacitorApp.exitApp();
+  });
+}).catch(error => console.warn('Android Back Handler:', error));
+
 // அகத்தியர் ஆன்மீக நூலகம் - PDF.js வாசிப்பான்
 (() => {
   const books = [
@@ -2910,10 +3189,18 @@ document.addEventListener('click', function(e) {
 
       viewer.querySelector("#closeAgathiyarReader").addEventListener("click", () => {
         viewer.style.display = "none";
+        if (window.history.state?.agathiyarReader) {
+          window.history.back();
+        }
       });
     }
 
     viewer.style.display = "flex";
+
+    if (!window.history.state?.agathiyarReader) {
+      window.history.pushState({ agathiyarReader: true }, "", window.location.href);
+    }
+
     const status = viewer.querySelector("#pdfStatus");
     const canvas = viewer.querySelector("#agathiyarPdfCanvas");
     const ctx = canvas.getContext("2d");
@@ -2992,3 +3279,41 @@ document.addEventListener('click', function(e) {
     document.addEventListener("DOMContentLoaded", renderLibrary, { once: true });
   }
 })();
+
+
+// ADMOB_TEST_BANNER_INITIALIZATION
+async function startAdMobTestBanner() {
+  if (!Capacitor.isNativePlatform()) return;
+
+  try {
+    let consent = await AdMob.requestConsentInfo();
+
+    if (
+      consent.isConsentFormAvailable &&
+      consent.status === AdmobConsentStatus.REQUIRED
+    ) {
+      consent = await AdMob.showConsentForm();
+    }
+
+    if (!consent.canRequestAds) {
+      console.log('AdMob consent not ready; banner skipped.');
+      return;
+    }
+
+    await AdMob.initialize();
+
+    await AdMob.showBanner({
+      adId: 'ca-app-pub-3940256099942544/6300978111',
+      adSize: BannerAdSize.ADAPTIVE_BANNER,
+      position: BannerAdPosition.BOTTOM_CENTER,
+      margin: 0,
+      isTesting: true
+    });
+
+    console.log('AdMob test banner requested.');
+  } catch (error) {
+    console.error('AdMob banner error:', error);
+  }
+}
+
+setTimeout(startAdMobTestBanner, 1500);
