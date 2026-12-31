@@ -77,7 +77,7 @@ import './style.css'
 import { getPanchangam, Observer, findSankrantisInRange, getKundli } from '@ishubhamx/panchangam-js'
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { Capacitor } from '@capacitor/core'
-import { AdMob, AdmobConsentStatus, BannerAdSize, BannerAdPosition } from '@capacitor-community/admob'
+import { AdMob, AdmobConsentStatus, BannerAdSize, BannerAdPosition, BannerAdPluginEvents } from '@capacitor-community/admob'
 import { nakshatraOrder, rasiNames, calculateMarriagePorutham } from './marriageMatching.js'
 import { dailyTimes2027, weeklyTimePatterns2027 } from './dailyTimes2027.js'
 
@@ -3304,8 +3304,16 @@ async function startAdMobTestBanner() {
     }
 
     console.log('[ADMOB] Initializing SDK');
-    await AdMob.initialize();
+    await AdMob.initialize({ initializeForTesting: true });
     console.log('[ADMOB] SDK initialized');
+
+    await AdMob.addListener(BannerAdPluginEvents.Loaded, () => {
+      console.log('[ADMOB] BANNER LOADED SUCCESSFULLY');
+    });
+
+    await AdMob.addListener(BannerAdPluginEvents.FailedToLoad, (error) => {
+      console.error('[ADMOB] BANNER FAILED TO LOAD:', JSON.stringify(error));
+    });
 
     await AdMob.showBanner({
       adId: 'ca-app-pub-3940256099942544/6300978111',
