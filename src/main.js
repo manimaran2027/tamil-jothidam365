@@ -3329,4 +3329,8 @@ async function startAdMobTestBanner() {
   }
 }
 
-setTimeout(startAdMobTestBanner, 1500);
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', startAdMobTestBanner, { once: true });
+} else {
+  startAdMobTestBanner();
+}
