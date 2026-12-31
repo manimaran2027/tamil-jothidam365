@@ -2189,13 +2189,13 @@ main {
   border-radius:14px;
 }
 .daily-date-card {
-  background:linear-gradient(135deg,#ff4162,#f52d55);
+  background:linear-gradient(135deg,#176044,#082b20,#174d35);
   color:white;
   border-radius:22px;
   padding:12px 8px;
   margin:4px 0 20px;
   text-align:center;
-  box-shadow:0 5px 12px #0002;
+  box-shadow:0 6px 16px #123b2b55;border:1px solid #d8b65e;
 }
 .daily-date-month {
   font-size:17px;

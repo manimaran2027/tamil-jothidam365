@@ -78,6 +78,7 @@ import { getPanchangam, Observer, findSankrantisInRange, getKundli } from '@ishu
 import { LocalNotifications } from '@capacitor/local-notifications'
 import { Capacitor } from '@capacitor/core'
 import { nakshatraOrder, rasiNames, calculateMarriagePorutham } from './marriageMatching.js'
+import { dailyTimes2027, weeklyTimePatterns2027 } from './dailyTimes2027.js'
 
 const app = document.querySelector('#app')
 
@@ -110,6 +111,16 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
       new Observer(lat, lon, 6),
       { timezoneOffset: 330 }
     )
+
+    console.log('PANCHANGAM TIME CHECK:', {
+      date: selectedDate,
+      sunrise: p.sunrise,
+      sunset: p.sunset,
+      rahuStart: p.rahuKalamStart,
+      rahuEnd: p.rahuKalamEnd,
+      yamaganda: p.yamagandaKalam,
+      gulika: p.gulikaKalam
+    })
 
     const nextSunriseDate = new Date(selectedDate)
     nextSunriseDate.setDate(nextSunriseDate.getDate() + 1)
@@ -398,10 +409,10 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
     const todayGoodTime = nallaNeram[selectedDate.getDay()]
     const normalTime = (range) => range.split(' - ').map(t => {
       const [h, m] = t.split(':').map(Number)
-      return `${h % 12 || 12}:${String(m).padStart(2, '0')}`
+      return `${String(h % 12 || 12).padStart(2, '0')}:${String(m).padStart(2, '0')}`
     }).join(' - ')
     times['நல்ல நேரம்'] =
-      `காலை ${normalTime(todayGoodTime[0])} | மாலை ${normalTime(todayGoodTime[1])}`
+      `காலை ${normalTime(todayGoodTime[0])} | மாலை ${(todayGoodTime[1] ? normalTime(todayGoodTime[1]) : '----')}`
 
     const gowriGoodTimes = (() => {
       const sunriseMs = new Date(p.sunrise).getTime()
@@ -445,24 +456,109 @@ function showCalendar(lat, lon, place, selectedDate = new Date()) {
     searchEnd.setDate(searchEnd.getDate() + 1)
 
     const sankrantis = findSankrantisInRange(searchStart, searchEnd)
-    const currentSankranti = sankrantis
-      .filter(s => s.rashi === p.sunRashi.index)
-      .at(-1)
 
     const localDateKey = d =>
       Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())
 
-    const ingressLocal = new Date(
-      currentSankranti.exactTime.getTime() + 330 * 60000
-    )
+    const monthStarts = sankrantis.map(s => {
+      const ingressLocal = new Date(
+        s.exactTime.getTime() + 330 * 60000
+      )
+
+      const ingressDayDate = new Date(
+        ingressLocal.getUTCFullYear(),
+        ingressLocal.getUTCMonth(),
+        ingressLocal.getUTCDate(),
+        12
+      )
+
+      const ingressDayPanchangam = getPanchangam(
+        ingressDayDate,
+        new Observer(lat, lon, 6),
+        { timezoneOffset: 330 }
+      )
+
+      const ingressSunset = new Date(ingressDayPanchangam.sunset)
+
+      let startKey = Date.UTC(
+        ingressLocal.getUTCFullYear(),
+        ingressLocal.getUTCMonth(),
+        ingressLocal.getUTCDate()
+      )
+
+      if (s.exactTime > ingressSunset) {
+        startKey += 86400000
+      }
+
+      return { rashi: s.rashi, startKey }
+    })
+
+    const selectedKey = localDateKey(selectedDate)
+
+    const currentSankranti = monthStarts
+      .filter(s => s.startKey <= selectedKey)
+      .sort((a, b) => a.startKey - b.startKey)
+      .at(-1)
+
+    if (!currentSankranti) {
+      throw new Error('தமிழ் மாதத் தொடக்கத் தகவல் கிடைக்கவில்லை')
+    }
+
     const tamilDateNumber = Math.floor(
-      (localDateKey(selectedDate) -
-       Date.UTC(ingressLocal.getUTCFullYear(),
-                ingressLocal.getUTCMonth(),
-                ingressLocal.getUTCDate())) / 86400000
+      (selectedKey - currentSankranti.startKey) / 86400000
     ) + 1
 
-    const tamilMonthName = tamilSolarMasa[p.sunRashi.index]
+    const tamilMonthName = tamilSolarMasa[currentSankranti.rashi]
+
+
+const selectedYear = selectedDate.getFullYear()
+const weekdayIndex = new Date(`${dateValue}T12:00:00`).getDay()
+const dailyOverride = selectedYear === 2027
+  ? weeklyTimePatterns2027[weekdayIndex]
+  : dailyTimes2027[dateValue]
+
+if (dailyOverride) {
+  const displayRange = range =>
+    range.split('-').map(t => t.trim()).join(' - ')
+
+  const displayPeriodRange = range => range.split('-').map(t => {
+    const [h, m] = t.trim().split(':').map(Number)
+    const period = h < 12 ? 'AM' : 'PM'
+    const hour = h % 12 || 12
+    return `${String(hour).padStart(2, '0')}:${String(m).padStart(2, '0')} ${period}`
+  }).join(' - ')
+
+  if (dailyOverride.rahuKalam) {
+    times['ராகு காலம்'] = displayPeriodRange(dailyOverride.rahuKalam.join('-'))
+  }
+
+  if (dailyOverride.yamagandam) {
+    times['எமகண்டம்'] = displayPeriodRange(dailyOverride.yamagandam.join('-'))
+  }
+
+  if (dailyOverride.kuligai) {
+    times['குளிகை'] = displayPeriodRange(dailyOverride.kuligai.join('-'))
+  }
+
+  if (dailyOverride.nallaNeram?.length === 2) {
+    const morning = dailyOverride.nallaNeram[0]
+    const evening = dailyOverride.nallaNeram[1]
+
+    todayGoodTime[0] = morning.replace('-', ' - ')
+    todayGoodTime[1] = evening ? evening.replace('-', ' - ') : ''
+
+    times['நல்ல நேரம்'] = evening
+      ? `காலை ${displayRange(morning)} | மாலை ${displayRange(evening)}`
+      : `காலை ${displayRange(morning)}`
+  }
+
+  if (dailyOverride.gowriNallaNeram?.length === 2) {
+    gowriGoodTimes.splice(
+      0, 2,
+      ...dailyOverride.gowriNallaNeram.map(displayRange)
+    )
+  }
+}
 
 window.spiritualCalendarData = {
   date: selectedDate.toLocaleDateString('ta-IN'),
@@ -524,10 +620,10 @@ window.spiritualCalendarData = {
 <button id="monthlyCalendarToggle" style="padding:15px 28px;background:linear-gradient(135deg,#174d35,#071f16);border:1px solid #e5c66b;border-radius:18px;color:#ffe28a;font-size:16px;font-weight:bold;box-shadow:0 6px 18px #123b2b55">📅 மாத காலண்டர்</button>
 </section>
 <section id="monthlyCalendarPage" style="display:none;margin:12px 0;padding:17px;background:linear-gradient(155deg,#123e2b,#061b13);border:1px solid #d8b65e;border-radius:24px;color:#fff;box-shadow:0 12px 30px #071b1280">
-  <div style="text-align:center;margin-bottom:18px">
-    <div style="font-size:12px;letter-spacing:3px;color:#d8b65e">✦ NAKSHATRA CALENDAR ✦</div>
-    <h2 style="margin:7px 0;color:#ffe28a;font-size:23px">தமிழ் மாத காலண்டர்</h2>
-    <div style="width:65px;height:2px;background:linear-gradient(90deg,transparent,#e5c66b,transparent);margin:auto"></div>
+  <div style="text-align:center;margin:-17px -17px 14px;padding:19px 10px;background:linear-gradient(135deg,#1764a0,#07365f);border-radius:23px 23px 0 0">
+    <div style="font-size:11px;letter-spacing:2px;color:#d9efff">✦ NAKSHATRA CALENDAR ✦</div>
+    <h2 style="margin:6px 0;color:#fff;font-size:23px">தமிழ் மாத காலண்டர்</h2>
+    <div id="monthTamilHeading" style="font-size:15px;color:#ffe8a5;font-weight:bold"></div>
   </div>
   <div style="display:flex;justify-content:space-between;align-items:center;gap:7px;margin:16px 0">
     <button id="monthPrev" style="width:39px;height:39px;background:#d8b65e;color:#173522;border:0;border-radius:12px;font-size:18px">‹</button>
@@ -853,16 +949,23 @@ window.spiritualCalendarData = {
     <button id="nextDate" aria-label="அடுத்த நாள்">❯</button>
   </div>
   <div class="daily-date-tamil">${tamilMonthName} - ${tamilDateNumber}</div>
+
 </div>
 <h2 class="section-heading">🌸 நல்ல நேரம்</h2>
 <section class="daily-time-list">
   <article class="time-card"><small>🌅 காலை</small><h3>${normalTime(todayGoodTime[0])}</h3></article>
-  <article class="time-card"><small>🌇 மாலை</small><h3>${normalTime(todayGoodTime[1])}</h3></article>
+  <article class="time-card"><small>🌇 மாலை</small><h3>${todayGoodTime[1] ? normalTime(todayGoodTime[1]) : "----"}</h3></article>
 </section>
 <h2 class="section-heading">🌼 கௌரி நல்ல நேரம்</h2>
 <section class="daily-time-list">
   <article class="time-card"><small>🌅 காலை</small><h3>${gowriGoodTimes[0]}</h3></article>
   <article class="time-card"><small>🌇 மாலை</small><h3>${gowriGoodTimes[1]}</h3></article>
+</section>
+<h2 class="section-heading timing-heading">⏰ ராகு காலம் • குளிகை • எமகண்டம்</h2>
+<section class="daily-time-list">
+  <article class="time-card"><small>🔴 ராகு காலம்</small><h3>${times['ராகு காலம்']}</h3></article>
+  <article class="time-card"><small>🟡 குளிகை</small><h3>${times['குளிகை']}</h3></article>
+  <article class="time-card"><small>🔵 எமகண்டம்</small><h3>${times['எமகண்டம்']}</h3></article>
 </section>
 <h2 class="section-heading panchang-heading">🌞 தினசரி பஞ்சாங்கம்</h2>
 <section class="grid panchang-grid">
@@ -1016,7 +1119,7 @@ ${['மேஷம்','ரிஷபம்','மிதுனம்','கடகம�
   </select>
   <div id="vastuDaysList">
 
-        <article data-vastu-year="2026" style="display:block;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:20px;line-height:1.8">
+        <article data-vastu-year="2026" style="display:block;background:#174b39;border:2px solid #c9ad58;border-radius:20px;padding:20px 22px;margin:18px 0;color:#fff;font-size:19px;line-height:1.8">
           <h3 style="color:#f5d779;font-size:23px;margin:0 0 12px">1. 26 ஜனவரி 2026</h3>
           <div>தமிழ் தேதி: தை 12</div>
           <div>கிழமை: திங்கள்</div>
@@ -1206,10 +1309,67 @@ if (datePicker) {
     let displayedMonth = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
     const monthPage = document.querySelector('#monthlyCalendarPage');
 
+    // தினசரி மற்றும் மாத காலண்டருக்கான ஒரே தமிழ் சூரிய மாதக் கணக்கீடு
+    const getTamilSolarDate = date => {
+      const start = new Date(date);
+      start.setDate(start.getDate() - 40);
+      const end = new Date(date);
+      end.setDate(end.getDate() + 1);
+
+      const entries = findSankrantisInRange(start, end).map(item => {
+        const ingress = new Date(item.exactTime.getTime() + 330 * 60000);
+        const ingressDay = new Date(
+          ingress.getUTCFullYear(),
+          ingress.getUTCMonth(),
+          ingress.getUTCDate(),
+          12
+        );
+
+        const ingressPanchangam = getPanchangam(
+          ingressDay,
+          new Observer(lat, lon, 6),
+          { timezoneOffset: 330 }
+        );
+
+        let startKey = Date.UTC(
+          ingress.getUTCFullYear(),
+          ingress.getUTCMonth(),
+          ingress.getUTCDate()
+        );
+
+        if (item.exactTime > new Date(ingressPanchangam.sunset)) {
+          startKey += 86400000;
+        }
+
+        return { rashi: item.rashi, startKey };
+      });
+
+      const dateKey = Date.UTC(
+        date.getFullYear(), date.getMonth(), date.getDate()
+      );
+
+      const current = entries
+        .filter(item => item.startKey <= dateKey)
+        .sort((a, b) => a.startKey - b.startKey)
+        .at(-1);
+
+      if (!current) return { month: 'தகவல் இல்லை', day: '—' };
+
+      return {
+        month: tamilSolarMasa[current.rashi],
+        day: Math.floor((dateKey - current.startKey) / 86400000) + 1
+      };
+    };
+
     const renderMonth = () => {
       const y = displayedMonth.getFullYear(), m = displayedMonth.getMonth();
       document.querySelector('#monthTitle').textContent =
-        new Intl.DateTimeFormat('ta-IN', {month:'long', year:'numeric'}).format(displayedMonth);
+        new Intl.DateTimeFormat('en-IN', {month:'long', year:'numeric'}).format(displayedMonth);
+
+      const monthHeading = document.querySelector('#monthTamilHeading');
+      if (monthHeading) {
+        monthHeading.textContent = getTamilSolarDate(new Date(y, m, 15, 12)).month;
+      }
 
       const grid = document.querySelector('#monthGrid');
       const firstDay = new Date(y,m,1).getDay();
@@ -1231,20 +1391,21 @@ if (datePicker) {
 
         const chosen = y===selectedDate.getFullYear() && m===selectedDate.getMonth() && day===selectedDate.getDate();
         const today = date.toDateString() === new Date().toDateString();
-        const dayPanchangam = getPanchangam(date, new Observer(lat,lon,6), {timezoneOffset:330});
-        const daySankranti = findSankrantisInRange(new Date(date.getTime()-40*86400000), new Date(date.getTime()+86400000))
-          .filter(item => item.rashi === dayPanchangam.sunRashi.index).at(-1);
-        let tamilDay = '—';
-        if (daySankranti?.exactTime) {
-          const ingress = new Date(daySankranti.exactTime.getTime()+330*60000);
-          const elapsed = Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) - Date.UTC(ingress.getUTCFullYear(),ingress.getUTCMonth(),ingress.getUTCDate());
-          tamilDay = new Intl.NumberFormat('ta-IN').format(Math.floor(elapsed/86400000)+1);
-        }
+        const solarDate = getTamilSolarDate(date);
+const tamilDay = new Intl.NumberFormat('ta-IN').format(solarDate.day);
+        const tithiText = t ? getTamilTithi(t) : '';
+        const nakItem = dp.nakshatras?.[0];
+        const nakText = nakItem
+          ? (tamilNakshatra[nakItem.name] || nakItem.tamilName || nakItem.name || '')
+          : '';
 
-        grid.innerHTML += `<button data-month-day="${day}" style="position:relative;min-width:0;min-height:0;aspect-ratio:1/1;padding:5px 2px;border:1px solid ${chosen?'#ffe28a':'#b99a51'};border-radius:9px;background:${chosen?'linear-gradient(145deg,#f9df8b,#c99b35)':today?'#315c42':'linear-gradient(145deg,#fffdf4,#eee2c4)'};color:${chosen?'#173522':today?'#ffe28a':'#173522'};font-weight:bold;box-shadow:${chosen?'0 0 12px #f5d76e88':'0 2px 5px #0002'}">
-          <span style="font-size:18px">${day}</span>
-          <div style="font-size:11px;font-weight:normal;opacity:.9;line-height:1.3">${tamilDay}</div>
-          ${mark ? `<span style="position:absolute;top:1px;right:2px;font-size:10px">${mark}</span>` : ''}
+        grid.innerHTML += `<button data-month-day="${day}" style="position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:3px;min-width:0;min-height:0;height:95px;min-height:95px;aspect-ratio:auto;padding:5px 2px;justify-content:flex-start;gap:4px;border:1px solid ${chosen?'#d7a52c':today?'#2874b9':'#d7dce5'};border-radius:6px;background:${chosen?'linear-gradient(145deg,#fff0bd,#e8bd55)':today?'#e7f3ff':'#fff'};color:#173653;font-weight:bold;box-shadow:${chosen?'0 0 0 2px #d7a52c55':'0 1px 3px #102b4610'};overflow:hidden">
+          <span style="font-size:20px;line-height:1">${day}</span>
+          <span style="font-size:11px;color:#a06b19;line-height:1.1">${tamilDay}</span>
+          ${solarDate.day === 1 ? '<span style="font-size:8px;color:#1764a0;font-weight:800">' + solarDate.month + '</span>' : ''}
+          <span style="font-size:8px;font-weight:700;line-height:1.2;max-width:100%;height:25px;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#8b3026">${tithiText}</span>
+          <span style="font-size:8px;font-weight:600;line-height:1.2;max-width:100%;height:25px;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;color:#245c43">${nakText}</span>
+          ${mark ? `<span style="position:absolute;top:1px;right:2px;font-size:11px">${mark}</span>` : ''}
         </button>`;
       }
 
@@ -1255,14 +1416,8 @@ if (datePicker) {
           const item = arr?.[0];
           return item ? translate(item) : 'தகவல் இல்லை';
         };
-        const daySankranti = findSankrantisInRange(new Date(date.getTime()-40*86400000), new Date(date.getTime()+86400000))
-          .filter(item => item.rashi === data.sunRashi.index).at(-1);
-        let tamilSolarDate = 'தகவல் இல்லை';
-        if (daySankranti?.exactTime) {
-          const ingress = new Date(daySankranti.exactTime.getTime()+330*60000);
-          const elapsed = Date.UTC(date.getFullYear(),date.getMonth(),date.getDate()) - Date.UTC(ingress.getUTCFullYear(),ingress.getUTCMonth(),ingress.getUTCDate());
-          tamilSolarDate = `${tamilSolarMasa[data.sunRashi.index] || ''} ${Math.floor(elapsed/86400000)+1}`;
-        }
+        const solarDate = getTamilSolarDate(date);
+        const tamilSolarDate = `${solarDate.month} ${solarDate.day}`;
         selectedDate = date;
         document.querySelector('#monthDayDetails').innerHTML = `
           <div style="font-size:12px;color:#96701c;font-weight:bold">✦ தேர்ந்தெடுத்த நாள் ✦</div>
