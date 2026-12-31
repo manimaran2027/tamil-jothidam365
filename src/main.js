@@ -3297,8 +3297,9 @@ async function startAdMobTestBanner() {
       consent = await AdMob.showConsentForm();
     }
 
+    console.log('[ADMOB] Consent result:', JSON.stringify(consent));
     if (!consent.canRequestAds) {
-      console.log('[ADMOB] Consent not ready; banner skipped.');
+      console.warn('[ADMOB] Consent does not allow ad requests.');
       return;
     }
 
