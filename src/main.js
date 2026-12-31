@@ -3286,7 +3286,9 @@ async function startAdMobTestBanner() {
   if (!Capacitor.isNativePlatform()) return;
 
   try {
+    console.log('[ADMOB] Starting consent check');
     let consent = await AdMob.requestConsentInfo();
+    console.log('[ADMOB] Consent info:', JSON.stringify(consent));
 
     if (
       consent.isConsentFormAvailable &&
@@ -3296,11 +3298,13 @@ async function startAdMobTestBanner() {
     }
 
     if (!consent.canRequestAds) {
-      console.log('AdMob consent not ready; banner skipped.');
+      console.log('[ADMOB] Consent not ready; banner skipped.');
       return;
     }
 
+    console.log('[ADMOB] Initializing SDK');
     await AdMob.initialize();
+    console.log('[ADMOB] SDK initialized');
 
     await AdMob.showBanner({
       adId: 'ca-app-pub-3940256099942544/6300978111',
@@ -3312,7 +3316,7 @@ async function startAdMobTestBanner() {
 
     console.log('AdMob test banner requested.');
   } catch (error) {
-    console.error('AdMob banner error:', error);
+    console.error('[ADMOB] Banner error:', error);
   }
 }
 
